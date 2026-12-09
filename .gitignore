@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-*
+dev-dist
+coverage
+.vite
+*.local
+*.log
+.DS_Store
+Thumbs.db
