@@ -6,5 +6,7 @@ coverage
 .vite
 *.local
 *.log
+# 테스트·데모용 가상 로그(BatteryHealth.log 등)는 저장소에 포함해야 한다
+!src/fixtures/**/*.log
 .DS_Store
 Thumbs.db

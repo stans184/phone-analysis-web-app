@@ -1,0 +1,3 @@
+2026-11-28 23:10:04.112 BatteryHealth: snapshot CycleCount=309 MaximumCapacityPercent=89 NominalChargeCapacity=4101
+2026-11-29 23:10:11.538 BatteryHealth: snapshot CycleCount=310 MaximumCapacityPercent=89 NominalChargeCapacity=4099
+2026-11-30 23:10:09.004 BatteryHealth: service state=nominal
