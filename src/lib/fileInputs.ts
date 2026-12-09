@@ -1,44 +1,20 @@
 /**
- * 드래그앤드롭·파일 선택 입력을 분석 요청으로 바꾼다.
- * 폴더를 통째로 넣어도 분석 대상 파일만 골라 File 핸들로 넘긴다 (내용은 워커에서 스트리밍으로 읽음).
+ * 드래그앤드롭·파일 선택 입력을 InputFile 목록으로 바꾼다.
+ * 폴더를 통째로 넣어도 분석 대상이 될 수 있는 파일만 File 핸들로 연다 (내용은 워커에서 스트리밍으로 읽음).
+ * 어느 기기의 로그인지는 detect.ts 가 판별한다.
  */
-import { classifyPath } from '../parsers/fileClassifier';
+import { classifyGalaxyPath } from '../parsers/galaxy/fileClassifier';
+import { classifyPath } from '../parsers/iphone/fileClassifier';
 import type { InputFile } from '../worker/pipeline';
+import { TAR_ARCHIVE_NAME } from './detect';
 
-export type AnalysisRequest =
-  | { kind: 'archive'; file: File }
-  | { kind: 'files'; files: InputFile[]; label: string; scanned: number };
-
-const ARCHIVE_NAME = /\.(tar\.gz|tgz|tar|gz)$/i;
-/** 폴더 안에서 고를 때는 로그 조각(.gz)과 헷갈리지 않도록 tar 계열만 본다. */
-const TAR_ARCHIVE_NAME = /\.(tar\.gz|tgz|tar)$/i;
-
-export function isArchiveName(name: string): boolean {
-  return ARCHIVE_NAME.test(name);
+/** 폴더 안에서 열어 둘 파일: 두 플랫폼의 로그 이름 · 압축 파일 · 이름으로 모르는 텍스트 */
+function worthOpening(path: string): boolean {
+  return classifyPath(path) !== null || classifyGalaxyPath(path) !== null || TAR_ARCHIVE_NAME.test(path) || /\.(zip|txt|log)$/i.test(path);
 }
 
 function filePath(file: File): string {
   return (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
-}
-
-function labelFor(files: InputFile[], scanned: number): string {
-  const roots = new Set(files.map((f) => f.path.split('/')[0]));
-  if (files.length && roots.size === 1 && files[0].path.includes('/')) return [...roots][0];
-  return scanned === 1 ? files[0]?.path ?? '파일 1개' : `파일 ${scanned}개`;
-}
-
-/** 파일 목록 → 분석 요청. 압축 파일 하나면 아카이브 모드, 아니면 대상 파일만 고른다. */
-export function requestFromFiles(entries: InputFile[]): AnalysisRequest | { kind: 'empty'; scanned: number } {
-  if (entries.length === 1 && isArchiveName(entries[0].path) && entries[0].blob instanceof File) {
-    return { kind: 'archive', file: entries[0].blob };
-  }
-  const matched = entries.filter((f) => classifyPath(f.path) !== null);
-  if (!matched.length) {
-    const archive = entries.find((f) => TAR_ARCHIVE_NAME.test(f.path) && f.blob instanceof File);
-    if (archive) return { kind: 'archive', file: archive.blob as File };
-    return { kind: 'empty', scanned: entries.length };
-  }
-  return { kind: 'files', files: matched, label: labelFor(matched, entries.length), scanned: entries.length };
 }
 
 export function inputFilesFromList(list: FileList | File[]): InputFile[] {
@@ -109,7 +85,7 @@ export async function inputFilesFromDrop(dt: DataTransfer): Promise<{ files: Inp
     }
     scanned++;
     const path = entry.fullPath.replace(/^\/+/, '');
-    if (single || classifyPath(path) !== null || TAR_ARCHIVE_NAME.test(path)) {
+    if (single || worthOpening(path)) {
       out.push({ path, blob: await entryFile(entry as FsFileEntry) });
     }
   };

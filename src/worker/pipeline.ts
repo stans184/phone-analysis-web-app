@@ -1,21 +1,21 @@
 /**
- * 분석 파이프라인: 파일/아카이브 → 싱크 → 스캐너 → buildReport.
+ * 분석 파이프라인: 파일/아카이브 → 싱크 → 스캐너 → 보고서.
  * DOM 에 의존하지 않아 Worker 와 Vitest(node) 양쪽에서 그대로 실행된다.
+ *
+ * iPhone: sysdiagnose .tar.gz(스트리밍 TAR) 또는 압축을 푼 폴더/개별 파일
+ * Galaxy: bugreport/SysDump .zip(필요한 항목만 해제) 또는 dumpstate 텍스트
  */
 import { openTarStream } from '../archive/openArchive';
-import { BufferSink, LineSink, pumpStream } from '../archive/sinks';
-import { streamTar, TarFormatError, type EntrySink } from '../archive/tarStream';
-import { AnalyticsScanner, type AnalyticsResult } from '../parsers/analytics';
-import type { IoregSource } from '../parsers/extractors/common';
-import { classifyPath } from '../parsers/fileClassifier';
-import { isInterestingIoregKey } from '../parsers/ioreg/keys';
-import { IoregScanner } from '../parsers/ioreg/scanner';
-import { buildReport, type AnalysisInput } from '../parsers/report';
-import { BatteryLogScanner, type BatteryLogResult } from '../parsers/supplementary/batteryHealthLog';
-import { DisksScanner, type DisksResult } from '../parsers/supplementary/disks';
-import { extractPlistBattery, parsePlist, type PlistBatteryResult } from '../parsers/supplementary/plist';
-import { SysctlScanner, type SysctlResult } from '../parsers/supplementary/sysctl';
-import type { HardwareReport, SourceFileInfo } from '../parsers/types';
+import { pumpStream } from '../archive/sinks';
+import { streamTar, TarFormatError } from '../archive/tarStream';
+import { openZipEntry, readZipDirectory, readZipText, ZipFormatError, type ZipEntry } from '../archive/zip';
+import { baseName } from '../parsers/common/paths';
+import type { GalaxySourceKind, HardwareReport, SourceKind } from '../parsers/common/types';
+import { GalaxyCollector } from '../parsers/galaxy/collector';
+import { classifyGalaxyPath } from '../parsers/galaxy/fileClassifier';
+import { buildGalaxyReport } from '../parsers/galaxy/report';
+import { SourceCollector } from '../parsers/iphone/collector';
+import { buildReport } from '../parsers/iphone/report';
 
 export interface AnalyzeProgress {
   phase: 'reading' | 'analyzing';
@@ -31,10 +31,14 @@ export type ProgressHandler = (progress: AnalyzeProgress) => void;
 export interface InputFile {
   path: string;
   blob: Blob;
+  /** 파일 이름이 아니라 내용으로 종류를 판별한 경우 (예: 이름이 log.txt 인 bugreport) */
+  kind?: SourceKind;
 }
 
-const PLIST_LIMIT = 4 * 1024 * 1024;
-const SINGLE_KINDS = new Set(['ioDeviceTree', 'ioService', 'sysctl', 'disks']);
+export interface AnalyzeOptions {
+  demo?: boolean;
+  signal?: AbortSignal;
+}
 
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -44,142 +48,10 @@ function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === 'AbortError';
 }
 
-/** 파일 경로를 종류별 스캐너에 연결하고 결과를 모은다. */
-export class SourceCollector {
-  readonly sources: SourceFileInfo[] = [];
-  private readonly ioreg: IoregSource[] = [];
-  private readonly analytics: AnalyticsResult[] = [];
-  private readonly batteryLogs: BatteryLogResult[] = [];
-  private readonly plists: PlistBatteryResult[] = [];
-  private sysctl: SysctlResult | null = null;
-  private disks: DisksResult | null = null;
-  readonly warnings: string[] = [];
-
-  get matched(): number {
-    return this.sources.filter((s) => s.status !== 'ignored').length;
-  }
-
-  route(path: string, size: number): EntrySink | null {
-    const kind = classifyPath(path);
-    if (!kind) return null;
-    const info: SourceFileInfo = { path, kind, size, lines: 0, hits: 0, status: 'parsed' };
-    this.sources.push(info);
-    if (SINGLE_KINDS.has(kind) && this.sources.some((s) => s !== info && s.kind === kind && s.status !== 'ignored')) {
-      info.status = 'ignored';
-      info.message = '같은 종류의 파일을 이미 분석해 건너뛰었습니다.';
-      return null;
-    }
-
-    switch (kind) {
-      case 'ioDeviceTree':
-      case 'ioService': {
-        const scanner = new IoregScanner(isInterestingIoregKey);
-        return new LineSink(
-          (line, n) => scanner.push(line, n),
-          (lines) => {
-            info.lines = lines;
-            info.hits = scanner.hits.length;
-            if (scanner.nodeCount === 0) info.message = 'ioreg 노드 구조를 찾지 못해 키 이름으로만 검색했습니다.';
-            this.ioreg.push({ file: path, kind, hits: scanner.hits });
-          },
-        );
-      }
-      case 'analytics': {
-        const scanner = new AnalyticsScanner(path);
-        return new LineSink(
-          (line, n) => scanner.push(line, n),
-          (lines) => {
-            const result = scanner.finish();
-            info.lines = lines;
-            info.hits = result.samples.length;
-            if (result.badLines > 0) info.message = `JSON 이 아닌 줄 ${result.badLines}개는 정규식으로 다시 검색했습니다.`;
-            this.analytics.push(result);
-          },
-        );
-      }
-      case 'batteryHealth': {
-        const scanner = new BatteryLogScanner(path);
-        return new LineSink(
-          (line, n) => scanner.push(line, n),
-          (lines) => {
-            info.lines = lines;
-            info.hits = scanner.result.samples.length;
-            this.batteryLogs.push(scanner.result);
-          },
-        );
-      }
-      case 'batteryPlist':
-        return new BufferSink(PLIST_LIMIT, (data) => {
-          if (!data) {
-            info.status = 'error';
-            info.message = 'plist 가 너무 커서 건너뛰었습니다.';
-            return;
-          }
-          try {
-            const result = extractPlistBattery(path, parsePlist(data));
-            info.hits = result.samples.length;
-            info.message = result.format === 'binary' ? '바이너리 plist' : undefined;
-            this.plists.push(result);
-          } catch (e) {
-            info.status = 'error';
-            info.message = `plist 파싱 실패: ${errorMessage(e)}`;
-          }
-        });
-      case 'sysctl': {
-        const scanner = new SysctlScanner(path);
-        return new LineSink(
-          (line, n) => scanner.push(line, n),
-          (lines) => {
-            info.lines = lines;
-            info.hits = Object.keys(scanner.result.values).length;
-            this.sysctl = scanner.result;
-          },
-        );
-      }
-      case 'disks': {
-        const scanner = new DisksScanner(path);
-        return new LineSink(
-          (line, n) => scanner.push(line, n),
-          (lines) => {
-            info.lines = lines;
-            info.hits = scanner.result.candidates.length;
-            this.disks = scanner.result;
-          },
-        );
-      }
-    }
-  }
-
-  markLastPartial(): void {
-    const last = [...this.sources].reverse().find((s) => s.status === 'parsed');
-    if (last) {
-      last.status = 'partial';
-      last.message = '아카이브가 중간에 끊겨 일부만 읽었습니다.';
-    }
-  }
-
-  toInput(meta: Pick<AnalysisInput, 'inputLabel' | 'demo' | 'archiveName'>): AnalysisInput {
-    return {
-      ...meta,
-      sources: this.sources,
-      ioreg: this.ioreg,
-      analytics: this.analytics,
-      batteryLogs: this.batteryLogs,
-      plists: this.plists,
-      sysctl: this.sysctl,
-      disks: this.disks,
-      warnings: this.warnings,
-    };
-  }
-}
+/* ================= iPhone ================= */
 
 /** sysdiagnose .tar.gz / .tar 를 스트리밍으로 분석한다. */
-export async function analyzeArchive(
-  file: Blob,
-  name: string,
-  onProgress: ProgressHandler,
-  signal?: AbortSignal,
-): Promise<HardwareReport> {
+export async function analyzeArchive(file: Blob, name: string, onProgress: ProgressHandler, signal?: AbortSignal): Promise<HardwareReport> {
   const collector = new SourceCollector();
   const progress: AnalyzeProgress = { phase: 'reading', bytesRead: 0, totalBytes: file.size, entries: 0, matched: 0, current: null };
   const emit = () => onProgress({ ...progress, matched: collector.matched });
@@ -223,12 +95,7 @@ export async function analyzeArchive(
 }
 
 /** 압축을 푼 폴더 또는 개별 파일들을 분석한다. */
-export async function analyzeFiles(
-  files: InputFile[],
-  label: string,
-  onProgress: ProgressHandler,
-  options: { demo?: boolean; signal?: AbortSignal } = {},
-): Promise<HardwareReport> {
+export async function analyzeFiles(files: InputFile[], label: string, onProgress: ProgressHandler, options: AnalyzeOptions = {}): Promise<HardwareReport> {
   const collector = new SourceCollector();
   const progress: AnalyzeProgress = {
     phase: 'reading',
@@ -265,4 +132,125 @@ export async function analyzeFiles(
   emit();
   const sysdiagnoseRoot = files.map((f) => f.path.split('/')[0]).find((p) => /sysdiagnose/i.test(p));
   return buildReport(collector.toInput({ inputLabel: label, demo: options.demo, archiveName: sysdiagnoseRoot }));
+}
+
+/* ================= Galaxy ================= */
+
+interface ZipTarget {
+  entry: ZipEntry;
+  kind: GalaxySourceKind;
+}
+
+/**
+ * ZIP 안에서 읽을 항목을 고른다.
+ * 1) main_entry.txt 가 가리키는 본문 → 2) 이름 규칙(bugreport-*.txt, dumpState_*.log) 중 가장 큰 것
+ * → 3) 최상위의 가장 큰 .txt/.log. 그리고 dumpstate_board.txt.
+ */
+export async function chooseZipTargets(file: Blob, entries: ZipEntry[]): Promise<ZipTarget[]> {
+  const files = entries.filter((e) => !e.name.endsWith('/'));
+  let mainName: string | null = null;
+  const pointer = files.find((e) => baseName(e.name).toLowerCase() === 'main_entry.txt');
+  if (pointer) {
+    try {
+      mainName = (await readZipText(file, pointer, 4096)).trim();
+    } catch {
+      mainName = null;
+    }
+  }
+  const byName = files.filter((e) => classifyGalaxyPath(e.name) === 'bugreport').sort((a, b) => b.uncompressedSize - a.uncompressedSize);
+  let main = files.find((e) => mainName && e.name === mainName) ?? byName[0];
+  main ??= files
+    .filter((e) => /\.(txt|log)$/i.test(e.name) && !e.name.includes('/') && classifyGalaxyPath(e.name) === null && baseName(e.name).toLowerCase() !== 'main_entry.txt')
+    .sort((a, b) => b.uncompressedSize - a.uncompressedSize)[0];
+  const boards = files.filter((e) => classifyGalaxyPath(e.name) === 'dumpstateBoard');
+  return [...(main ? [{ entry: main, kind: 'bugreport' as const }] : []), ...boards.map((entry) => ({ entry, kind: 'dumpstateBoard' as const }))];
+}
+
+/** Galaxy bugreport / SysDump .zip 을 분석한다. 필요한 항목만 읽는다. */
+export async function analyzeGalaxyZip(file: Blob, name: string, onProgress: ProgressHandler, options: AnalyzeOptions = {}): Promise<HardwareReport> {
+  const collector = new GalaxyCollector();
+  const entries = await readZipDirectory(file);
+  const targets = await chooseZipTargets(file, entries);
+  if (!targets.some((t) => t.kind === 'bugreport')) {
+    throw new ZipFormatError('ZIP 안에서 bugreport 본문(bugreport-….txt 또는 dumpState_….log)을 찾지 못했습니다. 버그 신고로 만든 ZIP 인지 확인해 주세요.');
+  }
+
+  const progress: AnalyzeProgress = {
+    phase: 'reading',
+    bytesRead: 0,
+    totalBytes: targets.reduce((n, t) => n + t.entry.compressedSize, 0),
+    entries: entries.length,
+    matched: 0,
+    current: null,
+  };
+  const emit = () => onProgress({ ...progress, matched: collector.matched });
+  emit();
+
+  let done = 0;
+  for (const { entry, kind } of targets) {
+    progress.current = entry.name;
+    const sink = collector.route(entry.name, entry.uncompressedSize, kind);
+    if (!sink) continue;
+    emit();
+    try {
+      const stream = await openZipEntry(file, entry, (n) => {
+        progress.bytesRead = done + n;
+        emit();
+      });
+      await pumpStream(stream, sink, undefined, options.signal);
+    } catch (e) {
+      if (isAbort(e)) throw e;
+      if (e instanceof ZipFormatError && kind === 'bugreport') throw e;
+      collector.markLastPartial(`압축 해제 중 오류로 일부만 읽었습니다: ${errorMessage(e)}`);
+      collector.warnings.push(`${baseName(entry.name)} 을(를) 끝까지 읽지 못했습니다: ${errorMessage(e)}`);
+    }
+    done += entry.compressedSize;
+    progress.bytesRead = done;
+  }
+
+  progress.phase = 'analyzing';
+  emit();
+  return buildGalaxyReport(collector.toInput({ inputLabel: name, demo: options.demo }));
+}
+
+/** dumpstate / bugreport 텍스트 파일을 분석한다. */
+export async function analyzeGalaxyFiles(files: InputFile[], label: string, onProgress: ProgressHandler, options: AnalyzeOptions = {}): Promise<HardwareReport> {
+  const collector = new GalaxyCollector();
+  const progress: AnalyzeProgress = {
+    phase: 'reading',
+    bytesRead: 0,
+    totalBytes: files.reduce((n, f) => n + f.blob.size, 0),
+    entries: 0,
+    matched: 0,
+    current: null,
+  };
+  const emit = () => onProgress({ ...progress, matched: collector.matched });
+  const kindOf = (f: InputFile) => (f.kind as GalaxySourceKind | undefined) ?? classifyGalaxyPath(f.path);
+  // 본문을 먼저, 큰 파일을 먼저 (본문이 둘 이상이면 큰 쪽만 분석)
+  const ordered = [...files].sort((a, b) => Number(kindOf(b) === 'bugreport') - Number(kindOf(a) === 'bugreport') || b.blob.size - a.blob.size);
+
+  for (const file of ordered) {
+    progress.entries++;
+    progress.current = file.path;
+    const sink = collector.route(file.path, file.blob.size, kindOf(file));
+    if (!sink) {
+      progress.bytesRead += file.blob.size;
+      emit();
+      continue;
+    }
+    emit();
+    await pumpStream(
+      file.blob.stream(),
+      sink,
+      (n) => {
+        progress.bytesRead += n;
+        emit();
+      },
+      options.signal,
+    );
+  }
+
+  progress.phase = 'analyzing';
+  emit();
+  return buildGalaxyReport(collector.toInput({ inputLabel: label, demo: options.demo }));
 }

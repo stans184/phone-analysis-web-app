@@ -55,7 +55,7 @@ export function TopBar({ theme, onToggleTheme, onHelp, onHome }: { theme: Theme;
           </span>
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-[15px] font-extrabold tracking-tight">HW 인스펙터</span>
-            <span className="mono hidden text-[9.5px] tracking-[0.18em] text-muted uppercase min-[420px]:block">iPhone parts · on-device</span>
+            <span className="mono hidden text-[9.5px] tracking-[0.18em] text-muted uppercase min-[420px]:block">phone parts · on-device</span>
           </span>
         </button>
         <div className="flex items-center gap-1">

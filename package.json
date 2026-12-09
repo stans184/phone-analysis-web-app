@@ -2,7 +2,7 @@
   "name": "iphone-hardware-inspector",
   "private": true,
   "version": "0.1.0",
-  "description": "iPhone sysdiagnose / Analytics 로그를 브라우저 안에서만 분석하는 오프라인 PWA",
+  "description": "iPhone sysdiagnose · Galaxy bugreport 로그를 브라우저 안에서만 분석하는 오프라인 PWA",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "icons": "node scripts/generate-icons.ts",
     "verify:dist": "node scripts/verify-dist.ts",
-    "fixture:large": "node scripts/make-fake-sysdiagnose.ts"
+    "fixture:large": "node scripts/make-fake-sysdiagnose.ts",
+    "fixture:galaxy": "node scripts/make-fake-bugreport.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

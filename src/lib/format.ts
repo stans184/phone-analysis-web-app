@@ -1,5 +1,5 @@
-import { formatCapacityGB, memoryTierGB, storageTierGB } from '../parsers/units';
-import type { Confidence, Field } from '../parsers/types';
+import { formatCapacityGB, memoryTierGB, storageTierGB } from '../parsers/common/units';
+import type { Confidence, Field } from '../parsers/common/types';
 
 export const CONFIDENCE_LABEL: Record<Confidence, string> = {
   confirmed: '확인됨',

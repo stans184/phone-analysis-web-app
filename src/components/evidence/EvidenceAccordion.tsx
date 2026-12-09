@@ -1,5 +1,5 @@
-import { baseName } from '../../parsers/fileClassifier';
-import type { Alternate, Evidence } from '../../parsers/types';
+import { baseName } from '../../parsers/common/paths';
+import type { Alternate, Evidence } from '../../parsers/common/types';
 import { Icon } from '../common/Icon';
 import { useMask } from '../common/mask';
 

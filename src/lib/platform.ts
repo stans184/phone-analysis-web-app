@@ -37,3 +37,17 @@ export function supportsDirectoryInput(): boolean {
 export function archiveAccept(): string | undefined {
   return isIOS() ? undefined : '.gz,.tgz,.tar,application/gzip,application/x-gzip,application/x-tar';
 }
+
+export function isAndroid(): boolean {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+}
+
+/** 처음 보여 줄 플랫폼: 안드로이드 브라우저면 Galaxy, 그 밖에는 iPhone */
+export function defaultPlatform(): 'iphone' | 'galaxy' {
+  return isAndroid() ? 'galaxy' : 'iphone';
+}
+
+/** Galaxy bugreport 선택 창: zip 과 텍스트 로그 (iOS 는 위와 같은 이유로 비움) */
+export function galaxyAccept(): string | undefined {
+  return isIOS() ? undefined : '.zip,.txt,.log,application/zip,application/x-zip-compressed,text/plain';
+}

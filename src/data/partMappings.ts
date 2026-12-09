@@ -11,8 +11,8 @@ export interface PrefixRule {
   vendorId: VendorId;
   /** 카드에 표시할 이름 (예: "Samsung Display") */
   label: string;
-  /** spec: 요청 명세 제공 / community: 수리 커뮤니티 보고 */
-  source: 'spec' | 'community';
+  /** spec: 요청 명세 제공 / community: 수리 커뮤니티 보고 / naming: 부품 번호 명명 규칙 */
+  source: 'spec' | 'community' | 'naming';
   note?: string;
 }
 
@@ -83,4 +83,75 @@ export function matchPrefix(rules: PrefixRule[], serial: string | null | undefin
 export const PREFIX_SOURCE_LABEL: Record<PrefixRule['source'], string> = {
   spec: '요청 명세 코드표',
   community: '수리 커뮤니티 보고',
+  naming: '부품 번호 명명 규칙',
+};
+
+/* ---------------- Galaxy ---------------- */
+
+/**
+ * Galaxy 패널 이름(lcd_type 등) 앞부분 → 패널 제조사.
+ * 삼성 커널은 패널 종류를 'SDC_…', 'BOE_…' 처럼 제조사 약어로 시작하는 이름으로 노출한다.
+ * AMS/AMB/AMF 는 Samsung Display 의 AMOLED 제품 번호 체계. 모두 명명 규칙 기반 추정이다.
+ */
+export const GALAXY_PANEL_PREFIXES: PrefixRule[] = [
+  { prefix: 'SDC', vendorId: 'samsung', label: 'Samsung Display', source: 'naming' },
+  { prefix: 'AMS', vendorId: 'samsung', label: 'Samsung Display', source: 'naming' },
+  { prefix: 'AMB', vendorId: 'samsung', label: 'Samsung Display', source: 'naming' },
+  { prefix: 'AMF', vendorId: 'samsung', label: 'Samsung Display', source: 'naming' },
+  { prefix: 'BOE', vendorId: 'boe', label: 'BOE', source: 'naming' },
+  { prefix: 'LGD', vendorId: 'lg-display', label: 'LG Display', source: 'naming' },
+];
+
+/** 로고는 없지만 이름은 알 수 있는 패널 제조사 약어 */
+export const PANEL_VENDOR_NAMES: Record<string, string> = {
+  CSOT: 'TCL CSOT',
+  CSO: 'TCL CSOT',
+  TMA: 'Tianma',
+  TIANMA: 'Tianma',
+  VXN: 'Visionox',
+  AUO: 'AU Optronics',
+};
+
+/**
+ * EDID PNP 제조사 코드 (dumpsys SurfaceFlinger 의 pnpId).
+ * 휴대폰 내장 패널은 HWC(디스플레이 드라이버)가 EDID 를 만들어 붙이는 경우가 많아,
+ * QCM(퀄컴)·GGL(구글)처럼 패널 제조사가 아닌 값이 나올 수 있다 → PNP_NOT_PANEL.
+ */
+export const PNP_PANEL_VENDORS: Record<string, [VendorId | null, string]> = {
+  SDC: ['samsung', 'Samsung Display'],
+  BOE: ['boe', 'BOE'],
+  LGD: ['lg-display', 'LG Display'],
+  SHP: ['sharp', 'Sharp'],
+  CSO: [null, 'TCL CSOT'],
+  TMA: [null, 'Tianma'],
+  AUO: [null, 'AU Optronics'],
+};
+
+export const PNP_NOT_PANEL: Record<string, string> = {
+  QCM: 'Qualcomm 디스플레이 드라이버 기본값',
+  GGL: 'Google 디스플레이 드라이버 기본값',
+  MTK: 'MediaTek 디스플레이 드라이버 기본값',
+};
+
+/** UFS 모델 번호 앞부분 → 제조사 (SCSI vendor 필드가 비어 있을 때만 쓴다) */
+export const UFS_MODEL_PREFIXES: PrefixRule[] = [
+  { prefix: 'KLU', vendorId: 'samsung', label: 'Samsung', source: 'naming' },
+  { prefix: 'HN8', vendorId: 'sk-hynix', label: 'SK hynix', source: 'naming' },
+  { prefix: 'H9', vendorId: 'sk-hynix', label: 'SK hynix', source: 'naming' },
+  { prefix: 'THG', vendorId: 'kioxia', label: 'Kioxia', source: 'naming' },
+  { prefix: 'MT', vendorId: 'micron', label: 'Micron', source: 'naming' },
+  { prefix: 'SDIN', vendorId: 'sandisk-wd', label: 'SanDisk (WD)', source: 'naming' },
+];
+
+/** 이미지 센서 이름 앞부분 → 센서 제조사 (모듈 조립사와는 다를 수 있음) */
+export const CAMERA_SENSOR_PREFIXES: PrefixRule[] = [
+  { prefix: 'S5K', vendorId: 'samsung', label: 'Samsung ISOCELL', source: 'naming' },
+  { prefix: 'IMX', vendorId: 'sony', label: 'Sony', source: 'naming' },
+  { prefix: 'OV', vendorId: 'omnivision', label: 'OmniVision', source: 'naming' },
+  { prefix: 'HI', vendorId: 'sk-hynix', label: 'SK hynix', source: 'naming' },
+];
+
+/** 로고 없는 센서 제조사 */
+export const CAMERA_SENSOR_NAMES: Record<string, string> = {
+  GC: 'GalaxyCore',
 };

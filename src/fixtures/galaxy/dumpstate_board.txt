@@ -1,0 +1,9 @@
+------ LCD TYPE (/sys/class/lcd/panel/lcd_type) ------
+lcd_type: SDC_AMF800XQ01
+------ LCD TYPE (/sys/class/lcd/panel1/lcd_type) ------
+[sub] lcd_type: SDC_AMB650KT02
+------ DRAM INFO (/proc/device-tree/memory/vendor) ------
+dram_vendor=Micron
+dram_type=LPDDR5X
+------ UFS INFO (/sys/class/scsi_host/host0/unique_number) ------
+ufs spec version: UFS 4.0

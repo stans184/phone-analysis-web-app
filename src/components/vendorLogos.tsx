@@ -165,4 +165,45 @@ export const VENDOR_LOGOS: Record<VendorId, LogoDefinition> = {
       </>
     ),
   },
+  qualcomm: {
+    width: 142,
+    className: 'vendor-qualcomm',
+    render: () => (
+      <>
+        <path d="M10 4.5c3.2 4 6.5 7.3 6.5 12.2A6.5 6.5 0 0 1 3.5 16.7c0-2.9 1.5-5 3.4-6.9.2 2 .9 3.3 2.2 4.1-.6-3.3-.1-6.3.9-9.4z" fill="var(--brand)" />
+        {word('Snapdragon', { x: 22, length: 119, weight: 700 })}
+      </>
+    ),
+  },
+  exynos: {
+    width: 116,
+    className: 'vendor-exynos',
+    render: () => (
+      <>
+        {word('EXYNOS', { length: 104, weight: 800, fill: 'var(--brand)', size: 21, spacing: 1 })}
+        <rect x="107" y="20" width="8" height="4" rx="1.2" fill="var(--brand)" />
+      </>
+    ),
+  },
+  mediatek: {
+    width: 126,
+    className: 'vendor-mediatek',
+    render: () => (
+      <>
+        <path d="M1 25V7h4.2l3.3 7 3.3-7H16v18h-3.6V14.8l-3.9 7.4-3.9-7.4V25z" fill="var(--brand)" />
+        {word('MediaTek', { x: 21, length: 104, weight: 700 })}
+      </>
+    ),
+  },
+  omnivision: {
+    width: 136,
+    className: 'vendor-omnivision',
+    render: () => (
+      <>
+        <circle cx="10" cy="16" r="8.5" fill="none" stroke="var(--brand)" strokeWidth="3" />
+        <circle cx="10" cy="16" r="2.6" fill="var(--brand)" />
+        {word('OmniVision', { x: 23, length: 112, weight: 700 })}
+      </>
+    ),
+  },
 };

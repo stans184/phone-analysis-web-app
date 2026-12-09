@@ -15,7 +15,11 @@ export type VendorId =
   | 'desay'
   | 'sunwoda'
   | 'simplo'
-  | 'atl';
+  | 'atl'
+  | 'qualcomm'
+  | 'exynos'
+  | 'mediatek'
+  | 'omnivision';
 
 export interface VendorInfo {
   id: VendorId;
@@ -41,6 +45,10 @@ export const VENDORS: Record<VendorId, VendorInfo> = {
   sunwoda: { id: 'sunwoda', name: 'Sunwoda', pattern: /sunwoda/i },
   simplo: { id: 'simplo', name: 'Simplo', pattern: /simplo/i },
   atl: { id: 'atl', name: 'ATL', pattern: /\batl\b|amperex/i },
+  qualcomm: { id: 'qualcomm', name: 'Qualcomm Snapdragon', nameKo: '퀄컴', pattern: /qualcomm|snapdragon|\bqti\b|\bqcom\b/i },
+  exynos: { id: 'exynos', name: 'Samsung Exynos', nameKo: '엑시노스', pattern: /exynos/i },
+  mediatek: { id: 'mediatek', name: 'MediaTek', nameKo: '미디어텍', pattern: /mediatek|dimensity/i },
+  omnivision: { id: 'omnivision', name: 'OmniVision', nameKo: '옴니비전', pattern: /omnivision/i },
 };
 
 export const VENDOR_IDS = Object.keys(VENDORS) as VendorId[];

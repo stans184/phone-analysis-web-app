@@ -1,0 +1,148 @@
+========================================================
+== dumpstate: 2026-12-01 09:10:40
+========================================================
+
+Build: BP4A.251105.006.F976NKSU1AYK5
+Build fingerprint: 'samsung/q8uksx/q8u:16/BP4A.251105.006/F976NKSU1AYK5:user/release-keys'
+Bootloader: F976NKSU1AYK5
+Network: DEMO
+Kernel: Linux version 6.12.23-android16-5-DEMO (build@demo) #1 SMP PREEMPT Mon Nov 3 00:00:00 KST 2026
+Command line: (가상 데이터)
+Bugreport format version: 2.0
+Dumpstate info: id=1 pid=5310 dry_run=0 parallel_run=1 args=bugreportd -d -p -z
+------ SYSTEM PROPERTIES (getprop) ------
+[persist.sys.locale]: [ko-KR]
+[ro.board.platform]: [canoe]
+[ro.boot.hardware]: [qcom]
+[ro.build.PDA]: [F976NKSU1AYK5]
+[ro.build.display.id]: [BP4A.251105.006.F976NKSU1AYK5]
+[ro.build.version.oneui]: [80500]
+[ro.build.version.release]: [16]
+[ro.build.version.sdk]: [36]
+[ro.build.version.security_patch]: [2026-11-01]
+[ro.product.device]: [q8u]
+[ro.product.model]: [SM-F976N]
+[ro.product.name]: [q8uksx]
+[ro.product.vendor.model]: [SM-F976N]
+[ro.serialno]: [R3DEMOFOLD8U]
+[ro.soc.manufacturer]: [QTI]
+[ro.soc.model]: [SM8850]
+------ 0.028s was the duration of 'SYSTEM PROPERTIES' ------
+------ KERNEL LOG (dmesg) ------
+<6>[    0.000000]  [0:      swapper:    0] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+<6>[    1.098771]  [3:  kworker/u16:0:   90] ufshcd-qcom 1d84000.ufshc: UFS 4.0 device detected (gear HS-G5, lanes 2)
+<6>[    1.201245]  [6:  kworker/u16:3:  208] scsi 0:0:0:0: Direct-Access     KIOXIA   THGJFLT2E46BATP  0100 PQ: 0 ANSI: 6
+<5>[    1.210931]  [2:  kworker/u16:1:  197] sd 0:0:0:0: [sda] 249200640 4096-byte logical blocks: (1.02 TB/951 GiB)
+<6>[    3.110219]  [4:   cameraserver: 1250] cam_sensor: rear wide sensor S5KHP2 probe ok
+<6>[    3.110514]  [4:   cameraserver: 1250] cam_sensor: rear ultra-wide sensor IMX564 probe ok
+<6>[    3.110830]  [4:   cameraserver: 1250] cam_sensor: rear tele sensor S5K3K1 probe ok
+<6>[    3.111102]  [4:   cameraserver: 1250] cam_sensor: front cover sensor S5K3J1 probe ok
+<6>[    3.111377]  [4:   cameraserver: 1250] cam_sensor: front inner (UDC) sensor HI847 probe ok
+------ 0.198s was the duration of 'KERNEL LOG (dmesg)' ------
+------ MEMORY INFO (/proc/meminfo) ------
+MemTotal:       15634228 kB
+MemFree:         1203320 kB
+------ 0.002s was the duration of 'MEMORY INFO (/proc/meminfo)' ------
+------ DUMPSYS CRITICAL (/system/bin/dumpsys -T 10000 --priority CRITICAL) ------
+-------------------------------------------------------------------------------
+DUMP OF SERVICE CRITICAL SurfaceFlinger:
+Display identification data:
+Display 4619827259835644672 (HWC display 0): port=0 pnpId=QCM displayName=""
+Display 4619827259835644673 (HWC display 1): port=1 pnpId=QCM displayName=""
+--------- 0.048s was the duration of dumpsys SurfaceFlinger, ending at: 2026-12-01 09:10:42
+------ 0.055s was the duration of 'DUMPSYS CRITICAL' ------
+------ DUMPSYS (/system/bin/dumpsys) ------
+-------------------------------------------------------------------------------
+DUMP OF SERVICE battery:
+Current Battery Service state:
+  AC powered: false
+  USB powered: false
+  status: 3
+  health: 2
+  present: true
+  level: 64
+  scale: 100
+  voltage: 3921
+  temperature: 298
+  technology: Li-ion
+  mSavedBatteryAsoc: 94
+  mSavedBatteryUsage: 21480
+  mSavedBatteryMaxTemp: 452
+  FirstUseDate: 20260725
+  LLB MAN: 20260611
+--------- 0.007s was the duration of dumpsys battery, ending at: 2026-12-01 09:10:43
+-------------------------------------------------------------------------------
+DUMP OF SERVICE batterystats:
+  Estimated power use (mAh):
+    Capacity: 4800, Computed drain: 980, actual drain: 900-1000
+--------- 0.101s was the duration of dumpsys batterystats, ending at: 2026-12-01 09:10:43
+-------------------------------------------------------------------------------
+DUMP OF SERVICE display:
+DISPLAY MANAGER (dumpsys display)
+Display Devices: size=2
+  DisplayDeviceInfo{"내장 화면": uniqueId="local:4619827259835644672", 2184 x 1968, modeId 1, renderFrameRate 120.0, defaultModeId 1, supportedModes [{id=1, width=2184, height=1968, fps=120.0, vsync=120.0}], density 420, type INTERNAL, address {port=0, model=0x0}, state ON, FLAG_DEFAULT_DISPLAY}
+  DisplayDeviceInfo{"내장 화면": uniqueId="local:4619827259835644673", 1080 x 2520, modeId 3, renderFrameRate 120.0, defaultModeId 3, supportedModes [{id=3, width=1080, height=2520, fps=120.0, vsync=120.0}, {id=4, width=1080, height=2520, fps=60.0, vsync=60.0}], density 420, type INTERNAL, address {port=1, model=0x0}, state OFF}
+--------- 0.019s was the duration of dumpsys display, ending at: 2026-12-01 09:10:43
+-------------------------------------------------------------------------------
+DUMP OF SERVICE media.camera:
+== Service global info: ==
+
+Number of camera devices: 6
+Number of normal camera devices: 5
+
+== Camera HAL device device@3.7/internal/0 (v3.7) static information: ==
+  API1 info:
+    Facing: Back
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [6.30 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4080 3060 ]
+      android.sensor.info.pixelArraySizeMaximumResolution (f0010): int32[2]
+        [16320 12240 ]
+== Camera HAL device device@3.7/internal/1 (v3.7) static information: ==
+  API1 info:
+    Facing: Front
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [FRONT ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [2.90 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [3648 2736 ]
+== Camera HAL device device@3.7/internal/2 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [2.20 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4000 3000 ]
+== Camera HAL device device@3.7/internal/3 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [7.40 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [3648 2736 ]
+== Camera HAL device device@3.7/internal/4 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [FRONT ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [2.10 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [2560 1600 ]
+== Camera HAL device device@3.7/internal/20 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.request.availableCapabilities (c000c): byte[3]
+        [BACKWARD_COMPATIBLE LOGICAL_MULTI_CAMERA BURST_CAPTURE ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4080 3060 ]
+--------- 0.081s was the duration of dumpsys media.camera, ending at: 2026-12-01 09:10:44
+------ 1.870s was the duration of 'DUMPSYS' ------

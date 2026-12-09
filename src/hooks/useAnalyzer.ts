@@ -1,18 +1,27 @@
 /**
  * 분석 워커 수명 관리. 분석마다 새 워커를 만들고, 끝나거나 취소되면 terminate() 해서
- * 압축 해제 버퍼 등 메모리를 즉시 돌려받는다 (iOS Safari 메모리 한도 대비).
+ * 압축 해제 버퍼 등 메모리를 즉시 돌려받는다 (모바일 브라우저 메모리 한도 대비).
+ * 결과는 이 상태(메모리)에만 있고 저장소에 남기지 않는다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AnalysisRequest } from '../lib/detect';
+import type { HardwareReport, Platform } from '../parsers/common/types';
 import AnalyzerWorker from '../worker/analyzer.worker.ts?worker&inline';
-import type { HardwareReport } from '../parsers/types';
-import type { AnalyzeProgress, InputFile } from '../worker/pipeline';
+import type { AnalyzeProgress } from '../worker/pipeline';
 import type { WorkerRequest, WorkerResponse } from '../worker/protocol';
 
 export type AnalyzerState =
   | { status: 'idle' }
-  | { status: 'running'; label: string; progress: AnalyzeProgress | null; startedAt: number }
+  | { status: 'running'; label: string; platform: Platform; progress: AnalyzeProgress | null; startedAt: number }
   | { status: 'done'; report: HardwareReport }
   | { status: 'error'; label: string; message: string };
+
+function toWorkerRequest(req: AnalysisRequest, demo: boolean): WorkerRequest {
+  if (req.platform === 'iphone') {
+    return req.kind === 'archive' ? { type: 'iphone-archive', file: req.file } : { type: 'iphone-files', files: req.files, label: req.label, demo };
+  }
+  return req.kind === 'zip' ? { type: 'galaxy-zip', file: req.file } : { type: 'galaxy-files', files: req.files, label: req.label, demo };
+}
 
 export function useAnalyzer() {
   const [state, setState] = useState<AnalyzerState>({ status: 'idle' });
@@ -25,9 +34,10 @@ export function useAnalyzer() {
 
   useEffect(() => stop, [stop]);
 
-  const run = useCallback(
-    (request: WorkerRequest, label: string) => {
+  const analyze = useCallback(
+    (req: AnalysisRequest, demo = false) => {
       stop();
+      const { label } = req;
       let worker: Worker;
       try {
         worker = new AnalyzerWorker();
@@ -36,7 +46,7 @@ export function useAnalyzer() {
         return;
       }
       workerRef.current = worker;
-      setState({ status: 'running', label, progress: null, startedAt: performance.now() });
+      setState({ status: 'running', label, platform: req.platform, progress: null, startedAt: performance.now() });
 
       worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
         if (workerRef.current !== worker) return;
@@ -57,25 +67,22 @@ export function useAnalyzer() {
         stop();
         setState({ status: 'error', label, message: event.message || '분석 중 알 수 없는 오류가 발생했습니다.' });
       };
-      worker.postMessage(request);
+      worker.postMessage(toWorkerRequest(req, demo));
     },
     [stop],
   );
 
-  const analyzeArchive = useCallback((file: File) => run({ type: 'archive', file }, file.name), [run]);
-  const analyzeFiles = useCallback(
-    (files: InputFile[], label: string, demo = false) => run({ type: 'files', files, label, demo }, label),
-    [run],
-  );
   const cancel = useCallback(() => {
     stop();
     setState({ status: 'idle' });
   }, [stop]);
-  const fail = useCallback((label: string, message: string) => {
-    stop();
-    setState({ status: 'error', label, message });
-  }, [stop]);
-  const reset = cancel;
+  const fail = useCallback(
+    (label: string, message: string) => {
+      stop();
+      setState({ status: 'error', label, message });
+    },
+    [stop],
+  );
 
-  return { state, analyzeArchive, analyzeFiles, cancel, reset, fail };
+  return { state, analyze, cancel, reset: cancel, fail };
 }

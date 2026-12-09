@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_FILES, DEMO_ROOT, demoInputFiles } from '../fixtures/demoFiles';
 import { buildTar, gzipBytes } from '../test-utils/tarBuilder';
 import { analyzeArchive, analyzeFiles, type AnalyzeProgress } from './pipeline';
-import type { HardwareReport } from '../parsers/types';
+import type { HardwareReport } from '../parsers/common/types';
 
 const noop = () => undefined;
 
@@ -16,9 +16,9 @@ function expectDemoReport(r: HardwareReport) {
   expect(r.device.osBuild?.value).toBe('23B85');
   expect(r.device.serial?.value).toBe('DEMO7H2KQ1XY');
   // 디스플레이
-  expect(r.display.panelSerial?.value).toBe('G9N4283A1QZ2PLK1C+DE14283A1XN7+PROD+8B2E0C11');
-  expect(r.display.vendor?.value).toMatchObject({ vendorId: 'samsung', label: 'Samsung Display', code: 'G9N' });
-  expect(r.display.vendor?.confidence).toBe('estimated');
+  expect(r.displays[0].panelSerial?.value).toBe('G9N4283A1QZ2PLK1C+DE14283A1XN7+PROD+8B2E0C11');
+  expect(r.displays[0].vendor?.value).toMatchObject({ vendorId: 'samsung', label: 'Samsung Display', code: 'G9N' });
+  expect(r.displays[0].vendor?.confidence).toBe('estimated');
   // 메모리
   expect(r.memory.vendor?.value).toMatchObject({ vendorId: 'sk-hynix', basis: 'name' });
   expect(r.memory.sizeBytes?.value).toBe(8 * 1024 ** 3);
@@ -31,7 +31,7 @@ function expectDemoReport(r: HardwareReport) {
   expect(r.storage.cellType?.value).toBe('TLC (3비트/셀)');
   expect(r.storage.serial?.value).toBe('0ba0168f3d27c9a1'); // USB 기기의 Serial Number 는 걸러짐
   // 배터리
-  const b = r.battery;
+  const b = r.batteries[0];
   expect(b.serial?.value).toBe('F5D4281Q7XK1M9QAJ');
   expect(b.vendor?.value).toMatchObject({ vendorId: 'desay', code: 'F5D', basis: 'prefix' });
   expect(b.cycleCount?.value).toBe(312);
@@ -45,8 +45,8 @@ function expectDemoReport(r: HardwareReport) {
   expect(b.healthPercent).toMatchObject({ value: 87.3, confidence: 'derived' });
   // 카메라: 같은 시리얼의 문자열/hex 키는 하나로 합쳐진다
   expect(r.cameras.map((c) => c.role)).toEqual(['back-wide', 'back-ultrawide', 'back-tele', 'front', 'front-ir']);
-  expect(r.cameras[0].serial.evidence).toHaveLength(2);
-  expect(r.cameras.every((c) => c.vendor.value.vendorId === null)).toBe(true);
+  expect(r.cameras[0].serial!.evidence).toHaveLength(2);
+  expect(r.cameras.every((c) => c.vendor?.value.vendorId === null)).toBe(true);
   // 민감 값 목록
   expect(r.sensitiveValues).toEqual(
     expect.arrayContaining(['DEMO7H2KQ1XY', 'F5D4281Q7XK1M9QAJ', '0ba0168f3d27c9a1', 'DN84281RGHT1Q4A1H']),
@@ -73,7 +73,7 @@ describe('analyzeFiles (폴더/개별 파일 경로)', () => {
       { path: 'other/readme.md', blob: new Blob(['hello']) },
     ];
     const r = await analyzeFiles(files, 'x', noop);
-    expect(r.battery.cycleCount?.value).toBe(312);
+    expect(r.batteries[0].cycleCount?.value).toBe(312);
     expect(r.sources.find((s) => s.path === 'other/IOService.txt')?.status).toBe('ignored');
     expect(r.sources.some((s) => s.path === 'other/readme.md')).toBe(false);
   });
@@ -81,9 +81,9 @@ describe('analyzeFiles (폴더/개별 파일 경로)', () => {
   it('Analytics 파일만 있어도 배터리 정보와 경고를 낸다', async () => {
     const only = demoInputFiles().filter((f) => f.path.includes('Analytics-2026-12-01'));
     const r = await analyzeFiles(only, 'x', noop);
-    expect(r.battery.maximumFcc?.value).toBe(4712);
-    expect(r.battery.cycleCount?.value).toBe(311);
-    expect(r.battery.healthPercent).toBeUndefined(); // DesignCapacity 없음
+    expect(r.batteries[0].maximumFcc?.value).toBe(4712);
+    expect(r.batteries[0].cycleCount?.value).toBe(311);
+    expect(r.batteries[0].healthPercent).toBeUndefined(); // DesignCapacity 없음
     expect(r.warnings.join('\n')).toContain('DesignCapacity');
     expect(r.warnings.join('\n')).toContain('IODeviceTree.txt');
   });
@@ -152,8 +152,8 @@ describe('analyzeArchive (.tar.gz 스트리밍 경로)', () => {
     expect(paths).toContain(
       `${DEMO_ROOT}/logs/very-long-directory-name-for-pax-header-testing/another-very-long-directory-name/BatteryHealth/BatteryHealth.log`,
     );
-    expect(r.display.vendor?.value.vendorId).toBe('samsung');
-    expect(r.battery.cycleCount?.value).toBe(310);
+    expect(r.displays[0].vendor?.value.vendorId).toBe('samsung');
+    expect(r.batteries[0].cycleCount?.value).toBe(310);
     expect(r.device.osBuild?.value).toBe('23B85'); // 아카이브 최상위 폴더 이름에서
   });
 });

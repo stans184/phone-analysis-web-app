@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CONFIDENCE_LABEL } from '../../lib/format';
-import type { Alternate, Confidence } from '../../parsers/types';
+import type { Alternate, Confidence } from '../../parsers/common/types';
 import { Icon, type IconName } from './Icon';
 import { useMask } from './mask';
 

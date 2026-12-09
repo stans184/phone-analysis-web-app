@@ -129,42 +129,510 @@ body {
   font-stretch: 87.5%;
 }
 
-/* ---------- 벤토 그리드 ---------- */
-.bento {
+
+/* ==========================================================================
+   결과 화면: 한 화면(100dvh) 요약 — 문서 스크롤 없음
+   T1 350–395 폭        : 2열 컴팩트 타일, 행은 화면 높이를 나눠 채움
+   T2 396–455 폭·높이≥750: 같은 구조, 타일이 커지며 글자도 커짐 (cq 단위)
+   T3 400–520 폭·높이<720: @media (max-height:720px) 로 머리글·간격·여백 압축
+   T4 600 이상 폭        : 왼쪽 요약 48% + 오른쪽 상세 52% (900 이상 40/60)
+   타일 안의 글자·로고 크기는 타일 크기(@container size)에 맞춰 clamp() 로 정한다.
+   ========================================================================== */
+html.result-mode,
+html.result-mode body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.result-shell {
+  box-sizing: border-box;
+  height: 100dvh;
   display: grid;
-  gap: 0.875rem;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'battery' 'display' 'memory' 'storage' 'camera' 'sources';
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-@media (min-width: 768px) {
-  .bento {
-    gap: 1rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      'battery display'
-      'battery memory'
-      'storage sources'
-      'camera camera';
+.result-header {
+  height: clamp(44px, 6.4dvh, 52px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in oklab, var(--bg) 86%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.result-title {
+  font-size: clamp(14.5px, 4.1vw, 18px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.result-code { display: none; }
+@media (min-width: 480px) {
+  .result-code { display: inline; }
+}
+
+.demo-chip {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.hdr-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 12px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 650;
+  transition: background-color 150ms, color 150ms;
+}
+.hdr-btn:hover { background: var(--surface-2); color: var(--ink); }
+.hdr-btn.is-on { color: var(--ink); }
+.hdr-btn[role='switch'].is-on::after {
+  content: '';
+  position: absolute;
+  right: 7px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--good);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.hdr-btn[aria-pressed='true'] { background: var(--surface-2); color: var(--ink); }
+.hdr-btn-text { display: none; }
+.hdr-btn-badge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--warning);
+  color: #1d1400;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+}
+@media (max-width: 370px) {
+  .hdr-btn { min-width: 38px; padding: 0 6px; }
+}
+@media (min-width: 760px) {
+  .hdr-btn-text { display: inline; }
+  .hdr-btn { padding: 0 11px; }
+  .hdr-btn-badge { position: static; margin-left: 2px; }
+}
+
+.result-body {
+  --gap: clamp(6px, 1.25dvh, 12px);
+  box-sizing: border-box;
+  min-height: 0;
+  width: 100%;
+  max-width: 1680px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  padding: var(--gap) max(var(--gap), 8px);
+}
+
+/* T4: 펼친 폴더블 · 태블릿 · PC — 마스터-디테일 */
+@media (min-width: 600px) {
+  .result-body { grid-template-columns: minmax(0, 48fr) minmax(0, 52fr); }
+}
+@media (min-width: 900px) {
+  .result-body { grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); }
+}
+
+.tiles {
+  container: tiles / size;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.28fr) repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+/* ---------- 타일 ---------- */
+.tile {
+  container: tile / size;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: clamp(12px, 2.4dvh, 18px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 24px -20px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms, box-shadow 150ms, transform 120ms;
+}
+.dark .tile { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 28px -22px rgba(0, 0, 0, 0.9); }
+.tile:hover { background: var(--surface-2); }
+.tile:active { transform: scale(0.985); }
+.tile[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset, 0 10px 24px -18px rgba(0, 0, 0, 0.45);
+}
+.tile[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.tile-battery { grid-column: 1 / -1; }
+
+.tile-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 3.2cqh, 9px);
+  padding: clamp(8px, 6.5cqmin, 16px) clamp(10px, 7cqi, 18px);
+  min-width: 0;
+}
+
+.tile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  font-size: clamp(11px, 6.6cqi, 13.5px);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.tile-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 0.84em;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.tile-logos {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  /* 머리와 값 사이 빈 공간의 가운데 — 높은 타일에서 로고가 명판처럼 보이게 */
+  margin-block: auto;
+  height: clamp(14px, 14cqh, 30px);
+  font-size: clamp(10px, 6cqi, 12px);
+}
+.tile-logos > svg,
+.tile-logos > span > svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  flex-shrink: 1;
+  min-width: 0;
+}
+.tile-logos > span { height: 100%; min-width: 0; }
+.tile-logo-note { display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tile-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  min-width: 0;
+}
+.tile-value {
+  min-width: 0;
+  /* --chars: 글자 폭 환산 길이 (한글 1.7) — 긴 값은 한 줄에 들어가도록 조금 작게 */
+  font-size: clamp(11.5px, min(10cqi, 14cqh, calc(146cqi / var(--chars-row, 10))), 26px);
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile-count {
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 0 0.4em;
+  font-family: var(--font-mono);
+  font-stretch: 87.5%;
+  font-size: clamp(10px, 6cqi, 12px);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.tile-sub {
+  min-width: 0;
+  font-size: clamp(10.5px, min(6.4cqi, 9cqh), 13px);
+  color: var(--muted);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-count-head { display: none; }
+/* 좁은 타일: 머리 아이콘을 숨겨 제목·배지 공간 확보, ×2 는 머리 줄로 옮겨 값에 자리를 준다 */
+@container tile (max-width: 168px) {
+  .tile-icon { display: none; }
+  .tile-count-value { display: none; }
+  .tile-count-head { display: inline; }
+  .tile-value { font-size: clamp(11.5px, min(10cqi, 14cqh, calc(146cqi / var(--chars, 10))), 26px); }
+}
+/* 낮은 타일: 보조 줄 → 로고 순서로 숨긴다 */
+@container tile (max-height: 118px) {
+  .tile:not(.tile-battery) .tile-sub { display: none; }
+}
+@container tile (max-height: 88px) {
+  .tile:not(.tile-battery) .tile-logos { display: none; }
+}
+
+/* ---------- 배터리 (히어로 타일) ---------- */
+.battery-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: end;
+  column-gap: clamp(10px, 4cqi, 22px);
+}
+.battery-number {
+  font-size: clamp(34px, min(40cqh, 22cqi), 100px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.86;
+  font-variant-numeric: tabular-nums;
+}
+.battery-number small {
+  margin-left: 0.06em;
+  font-size: 0.4em;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+.battery-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1px, 2cqh, 5px);
+  padding-bottom: 0.15em;
+}
+.battery-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  font-size: clamp(11px, min(4cqi, 8cqh), 14px);
+  font-weight: 650;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.battery-meta .tile-sub { font-size: clamp(10.5px, min(3.8cqi, 7.5cqh), 13px); }
+.battery-meta .tile-logos { margin-block: 2px 0; height: clamp(12px, 10cqh, 22px); }
+.battery-meter {
+  position: relative;
+  flex-shrink: 0;
+  height: clamp(6px, 4.5cqh, 10px);
+  border-radius: 999px;
+  background: var(--good-track);
+}
+.battery-meter.is-warning { background: var(--warning-track); }
+.battery-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--good);
+}
+.battery-meter.is-warning .battery-meter-fill { background: var(--warning); }
+.battery-meter-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.battery-stats {
+  display: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: clamp(6px, 3cqh, 12px);
+  border-top: 1px dashed var(--line-strong);
+}
+.battery-stat { display: flex; flex-direction: column; min-width: 0; }
+.battery-stat-label {
+  font-size: clamp(10px, min(3.2cqi, 6cqh), 12px);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.battery-stat-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  font-size: clamp(12px, min(4.2cqi, 7.5cqh), 16px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.battery-stat-est {
+  font-size: 0.72em;
+  font-weight: 600;
+  color: var(--accent);
+}
+/* 충분히 높은 배터리 타일: 보조 줄 대신 핵심 수치 줄 */
+@container tile (min-height: 205px) {
+  .battery-stats { display: grid; }
+  .battery-meta .tile-sub { display: none; }
+}
+@container tile (max-width: 390px) {
+  .battery-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .battery-stat:nth-child(n + 4) { display: none; }
+}
+@container tile (max-height: 150px) {
+  .battery-meta .tile-logos { display: none; }
+}
+@container tile (max-height: 118px) {
+  .battery-meta .tile-sub { display: none; }
+}
+
+/* ---------- 오른쪽 상세 패널 (T4) ---------- */
+.detail-pane {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: clamp(12px, 2.4dvh, 18px);
+  overflow: hidden;
+}
+.detail-pane-head {
+  flex-shrink: 0;
+  padding: clamp(10px, 1.8dvh, 16px) 20px clamp(8px, 1.4dvh, 12px);
+  border-bottom: 1px solid var(--line);
+}
+.detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px 22px;
+  animation: rise-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ---------- 바텀시트 (T1–T3) ---------- */
+dialog.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100dvh - max(28px, env(safe-area-inset-top) + 16px));
+  padding: 0;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -18px 50px -20px rgba(0, 0, 0, 0.55);
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet-handle {
+  flex-shrink: 0;
+  width: 40px;
+  height: 4px;
+  margin: 8px auto 6px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+.sheet-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px max(20px, env(safe-area-inset-left)) calc(22px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-right));
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+@keyframes sheet-up {
+  from { transform: translateY(28px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* T3 및 가로로 낮은 화면: 전체 압축 */
+@media (max-height: 720px) {
+  .result-subtitle { font-size: 11px; }
+  .detail-scroll { padding: 12px 18px 18px; }
+}
+
+/* 아주 낮은 화면(가로 폰 등): 한 화면을 포기하고 스크롤로 대체 */
+@media (max-height: 479px) {
+  html.result-mode,
+  html.result-mode body { overflow: auto; }
+  .result-shell { height: auto; min-height: 100dvh; overflow: visible; }
+  .result-body { grid-template-rows: auto; align-items: start; }
+  .tiles {
+    container-type: inline-size;
+    grid-template-rows: 150px;
+    grid-auto-rows: 118px;
   }
+  .detail-pane { position: sticky; top: 8px; max-height: calc(100dvh - 16px); }
 }
-
-@media (min-width: 1100px) {
-  .bento {
-    grid-template-columns: 1.15fr 1fr 1fr;
-    grid-template-areas:
-      'battery display memory'
-      'battery storage sources'
-      'camera camera camera';
-  }
-}
-
-.area-battery { grid-area: battery; }
-.area-display { grid-area: display; }
-.area-memory { grid-area: memory; }
-.area-storage { grid-area: storage; }
-.area-camera { grid-area: camera; }
-.area-sources { grid-area: sources; }
 
 /* ---------- 부품 태그 카드 ---------- */
 .part-card {
@@ -228,6 +696,10 @@ details.evidence[open] .chevron {
 .vendor-sunwoda { --brand: #e7600e; }
 .vendor-simplo { --brand: #00896f; }
 .vendor-atl { --brand: #2b6cb0; }
+.vendor-qualcomm { --brand: #d8262e; }
+.vendor-exynos { --brand: #1428a0; }
+.vendor-mediatek { --brand: #e3871b; }
+.vendor-omnivision { --brand: #0067b1; }
 .dark .vendor-samsung { --brand: #8ea2ff; }
 .dark .vendor-lg { --brand: #ff5c93; }
 .dark .vendor-boe { --brand: #52b9f0; }
@@ -240,6 +712,10 @@ details.evidence[open] .chevron {
 .dark .vendor-sunwoda { --brand: #ff9a50; }
 .dark .vendor-simplo { --brand: #3fd1b0; }
 .dark .vendor-atl { --brand: #7fb2ff; }
+.dark .vendor-qualcomm { --brand: #ff5b61; }
+.dark .vendor-exynos { --brand: #8ea2ff; }
+.dark .vendor-mediatek { --brand: #ffb04d; }
+.dark .vendor-omnivision { --brand: #5cb3ff; }
 
 /* ---------- 모션 ---------- */
 @keyframes rise-in {
@@ -268,7 +744,9 @@ details.evidence[open] .chevron {
 
 @media (prefers-reduced-motion: reduce) {
   .rise-in,
-  .scanline {
+  .scanline,
+  .detail-scroll,
+  dialog.sheet[open] {
     animation: none;
   }
   * {

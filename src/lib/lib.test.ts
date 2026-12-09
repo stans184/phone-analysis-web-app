@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoInputFiles } from '../fixtures/demoFiles';
-import { analyzeFiles } from '../worker/pipeline';
+import { galaxyDemoInputFiles, GALAXY_DEMO_LABEL } from '../fixtures/galaxyDemoFiles';
+import { analyzeFiles, analyzeGalaxyFiles } from '../worker/pipeline';
 import { createMasker, maskSerial, MASK_CHAR } from './mask';
 import { buildSummaryText } from './summary';
 
@@ -27,6 +28,11 @@ describe('createMasker', () => {
     expect(masker.text(hex.toUpperCase())).not.toContain('5247485431513441');
   });
 
+  it('목록에 없어도 15자리 숫자(IMEI 형태)는 가린다', () => {
+    expect(masker.text('imei=356938035643809, ts=20261201090012')).toBe(`imei=356${MASK_CHAR.repeat(10)}09, ts=20261201090012`);
+    expect(masker.text('id 1234567890123456')).toBe('id 1234567890123456');
+  });
+
   it('비활성화하면 원문 그대로', () => {
     const off = createMasker(['G9N4283A1QZ2PLK1C'], false);
     expect(off.text('G9N4283A1QZ2PLK1C')).toBe('G9N4283A1QZ2PLK1C');
@@ -45,6 +51,22 @@ describe('buildSummaryText', () => {
     expect(text).toContain('256GB');
     expect(text).toContain('8GB');
     expect(text).toContain('데모(가상) 데이터');
+    for (const secret of report.sensitiveValues) expect(text).not.toContain(secret);
+  });
+
+  it('Galaxy: ASOC · 추정 사이클 · 화면 2개 · AP 를 담는다', async () => {
+    const report = await analyzeGalaxyFiles(galaxyDemoInputFiles(), GALAXY_DEMO_LABEL, () => undefined, { demo: true });
+    const text = buildSummaryText(report);
+    expect(text).toContain('[Galaxy 하드웨어 분석 요약]');
+    expect(text).toContain('Galaxy Z Fold8 Ultra');
+    expect(text).toContain('Android 16 · One UI 8.5');
+    expect(text).toContain('배터리 수명(ASOC) 94%');
+    expect(text).toContain('충전 사이클 214회(추정, 사용량 ÷ 100)');
+    expect(text).toContain('[메인 (안쪽)] Samsung Display');
+    expect(text).toContain('[커버 (바깥)] Samsung Display');
+    expect(text).toContain('Snapdragon 8 Elite Gen 5');
+    expect(text).toContain('Kioxia');
+    expect(text).toContain('후면 3 · 전면 2');
     for (const secret of report.sensitiveValues) expect(text).not.toContain(secret);
   });
 });

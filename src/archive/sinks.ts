@@ -1,4 +1,4 @@
-import { createLineSplitter, type LineHandler, type LineSplitter } from '../parsers/lineSplitter';
+import { createLineSplitter, type LineHandler, type LineSplitter } from '../parsers/common/lineSplitter';
 import type { EntrySink } from './tarStream';
 
 /** 바이트 → UTF-8 텍스트 → 줄 단위로 흘려보내는 싱크. 파일 전체를 문자열로 들고 있지 않는다. */

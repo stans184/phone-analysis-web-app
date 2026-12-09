@@ -1,0 +1,208 @@
+========================================================
+== dumpstate: 2026-12-01 09:00:12
+========================================================
+
+Build: BP4A.251105.006.S948NKSU1AYK7
+Build fingerprint: 'samsung/pa3qksx/pa3q:16/BP4A.251105.006/S948NKSU1AYK7:user/release-keys'
+Bootloader: S948NKSU1AYK7
+Radio: S948NKSU1AYK7
+Network: DEMO
+Kernel: Linux version 6.12.23-android16-5-DEMO (build@demo) #1 SMP PREEMPT Mon Nov 3 00:00:00 KST 2026
+Command line: (가상 데이터)
+Uptime: up 2 days, 03:04
+Bugreport format version: 2.0
+Dumpstate info: id=1 pid=4123 dry_run=0 parallel_run=1 args=bugreportd -d -p -z
+------ UPTIME (uptime) ------
+ 09:00:12 up 2 days,  3:04,  0 users,  load average: 3.11, 2.98, 2.87
+------ 0.003s was the duration of 'UPTIME' ------
+------ SYSTEM PROPERTIES (getprop) ------
+[bluetooth.device.default_name]: [DEMO Galaxy]
+[persist.sys.locale]: [ko-KR]
+[ro.board.platform]: [canoe]
+[ro.boot.hardware]: [qcom]
+[ro.build.PDA]: [S948NKSU1AYK7]
+[ro.build.characteristics]: [phone]
+[ro.build.display.id]: [BP4A.251105.006.S948NKSU1AYK7]
+[ro.build.id]: [BP4A.251105.006]
+[ro.build.version.oneui]: [80500]
+[ro.build.version.release]: [16]
+[ro.build.version.release_or_codename]: [16]
+[ro.build.version.sdk]: [36]
+[ro.build.version.security_patch]: [2026-11-01]
+[ro.hardware]: [qcom]
+[ro.product.brand]: [samsung]
+[ro.product.device]: [pa3q]
+[ro.product.manufacturer]: [samsung]
+[ro.product.model]: [SM-S948N]
+[ro.product.name]: [pa3qksx]
+[ro.product.vendor.model]: [SM-S948N]
+[ro.serialno]: [R3DEMO26ULTRA]
+[ro.soc.manufacturer]: [QTI]
+[ro.soc.model]: [SM8850]
+[ro.vendor.build.date]: [Mon Nov  3 00:00:00 KST 2026]
+------ 0.031s was the duration of 'SYSTEM PROPERTIES' ------
+------ KERNEL LOG (dmesg) ------
+<6>[    0.000000]  [0:      swapper:    0] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+<6>[    0.000000]  [0:      swapper:    0] DDR vendor: SK hynix, type: LPDDR5X, size: 12GB
+<6>[    1.104203]  [3:  kworker/u16:0:   92] ufshcd-qcom 1d84000.ufshc: UFS 4.0 device detected (gear HS-G5, lanes 2)
+<6>[    1.204511]  [6:  kworker/u16:3:  211] scsi 0:0:0:49488: Direct-Access     SAMSUNG  KLUHGBR1EA-B0C1  0500 PQ: 0 ANSI: 6
+<6>[    1.205880]  [6:  kworker/u16:3:  211] scsi 0:0:0:0: Direct-Access     SAMSUNG  KLUHGBR1EA-B0C1  0500 PQ: 0 ANSI: 6
+<5>[    1.214002]  [2:  kworker/u16:1:  198] sd 0:0:0:0: [sda] 124485632 4096-byte logical blocks: (510 GB/475 GiB)
+<5>[    1.214120]  [2:  kworker/u16:1:  198] sd 0:0:0:1: [sdb] 2048 4096-byte logical blocks: (8.39 MB/8.00 MiB)
+<6>[    2.331180]  [1:  kworker/u16:2:  301] [drm] panel_drv: lcd_type: SDC_AMB686VN01 (id 0x81 0x40 0x44)
+<6>[    3.020113]  [4:   cameraserver: 1211] cam_sensor: rear wide sensor S5KHP9 probe ok
+<6>[    3.020442]  [4:   cameraserver: 1211] cam_sensor: rear ultra-wide sensor S5K3LD probe ok
+<6>[    3.020801]  [4:   cameraserver: 1211] cam_sensor: rear tele sensor IMX854 probe ok
+<6>[    3.021013]  [4:   cameraserver: 1211] cam_sensor: front sensor S5K3LU probe ok
+------ 0.212s was the duration of 'KERNEL LOG (dmesg)' ------
+------ MEMORY INFO (/proc/meminfo) ------
+MemTotal:       11683384 kB
+MemFree:          812344 kB
+MemAvailable:    4983120 kB
+------ 0.002s was the duration of 'MEMORY INFO (/proc/meminfo)' ------
+------ SYSTEM LOG (logcat -v threadtime -v printable -v uid -d *:v) ------
+--------- beginning of main
+12-01 08:59:58.101  1000  1532  1600 I ActivityManager: Start proc 4021:com.example.demo/u0a211 for service
+12-01 08:59:58.433  1047  1211  1290 I CamX    : [ INFO][SENSOR ] Sensor S5KHP9 initialized
+------ 0.410s was the duration of 'SYSTEM LOG' ------
+------ DUMPSYS CRITICAL (/system/bin/dumpsys -T 10000 --priority CRITICAL) ------
+-------------------------------------------------------------------------------
+DUMP OF SERVICE CRITICAL SurfaceFlinger:
+Display identification data:
+Display 4619827259835644672 (HWC display 0): port=0 pnpId=SDC displayName="AMB686VN01"
+
+Displays (1 entries)
+-------------------------------------------------------------------------------
+--------- 0.051s was the duration of dumpsys SurfaceFlinger, ending at: 2026-12-01 09:00:14
+------ 0.060s was the duration of 'DUMPSYS CRITICAL' ------
+------ DUMPSYS (/system/bin/dumpsys) ------
+-------------------------------------------------------------------------------
+DUMP OF SERVICE battery:
+Current Battery Service state:
+  AC powered: false
+  USB powered: true
+  Wireless powered: false
+  Max charging current: 3000000
+  Charge counter: 3812000
+  status: 2
+  health: 2
+  present: true
+  level: 76
+  scale: 100
+  voltage: 4012
+  temperature: 312
+  technology: Li-ion
+  mSavedBatteryAsoc: 87
+  mSavedBatteryUsage: 41250
+  mSavedBatteryMaxTemp: 471
+  mSavedBatteryMaxCurrent: 4890
+  FirstUseDate: 20250214
+  LLB MAN: 20250105
+--------- 0.008s was the duration of dumpsys battery, ending at: 2026-12-01 09:00:15
+-------------------------------------------------------------------------------
+DUMP OF SERVICE batterystats:
+Battery History (12% used, 120KB used of 1024KB, 512 strings using 24KB):
+  Estimated power use (mAh):
+    Capacity: 5000, Computed drain: 1234, actual drain: 1100-1300
+--------- 0.120s was the duration of dumpsys batterystats, ending at: 2026-12-01 09:00:15
+-------------------------------------------------------------------------------
+DUMP OF SERVICE display:
+DISPLAY MANAGER (dumpsys display)
+  mOnlyCore=false
+Display Devices: size=1
+  DisplayDeviceInfo{"내장 화면": uniqueId="local:4619827259835644672", 1440 x 3120, modeId 1, renderFrameRate 120.0, defaultModeId 1, userPreferredModeId -1, supportedModes [{id=1, width=1440, height=3120, fps=120.0, vsync=120.0, alternativeRefreshRates=[60.0, 30.0, 24.0, 10.0, 1.0]}, {id=2, width=1080, height=2340, fps=120.0, vsync=120.0}], density 600, 500.0 x 500.0 dpi, type INTERNAL, address {port=0, model=0x0}, state ON, FLAG_DEFAULT_DISPLAY, FLAG_ROTATES_WITH_CONTENT, FLAG_SECURE}
+--------- 0.020s was the duration of dumpsys display, ending at: 2026-12-01 09:00:15
+-------------------------------------------------------------------------------
+DUMP OF SERVICE diskstats:
+Latency: 1ms [512B Data Write]
+Data-Free: 301234567K / 489123456K total = 61% free
+System-Free: 1234567K / 9876543K total = 12% free
+--------- 0.004s was the duration of dumpsys diskstats, ending at: 2026-12-01 09:00:15
+-------------------------------------------------------------------------------
+DUMP OF SERVICE media.camera:
+== Service global info: ==
+
+Number of camera devices: 7
+Number of normal camera devices: 5
+Device 0 maps to "0"
+Device 1 maps to "1"
+
+== Camera Provider HAL android.hardware.camera.provider.ICameraProvider/internal/0 (v2.7, remote) static info: 7 devices: ==
+== Camera HAL device device@3.7/internal/0 (v3.7) static information: ==
+  Resource cost: 100
+  Conflicting devices: None
+  API1 info:
+    Has a flash unit: true
+    Facing: Back
+    Orientation: 90
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [6.30 ]
+      android.request.availableCapabilities (c000c): byte[6]
+        [BACKWARD_COMPATIBLE MANUAL_SENSOR MANUAL_POST_PROCESSING RAW BURST_CAPTURE ULTRA_HIGH_RESOLUTION_SENSOR ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4080 3060 ]
+      android.sensor.info.pixelArraySizeMaximumResolution (f0010): int32[2]
+        [16320 12240 ]
+== Camera HAL device device@3.7/internal/1 (v3.7) static information: ==
+  Resource cost: 100
+  API1 info:
+    Facing: Front
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [FRONT ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [2.90 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4000 3000 ]
+== Camera HAL device device@3.7/internal/2 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [2.20 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [8160 6120 ]
+== Camera HAL device device@3.7/internal/3 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [6.70 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4000 3000 ]
+== Camera HAL device device@3.7/internal/4 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [11.10 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [8160 6120 ]
+== Camera HAL device device@3.7/internal/20 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.logicalMultiCamera.physicalIds (1a0000): byte[6]
+        [48 0 50 0 51 0 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4080 3060 ]
+== Camera HAL device device@3.7/internal/52 (v3.7) static information: ==
+  API2 camera characteristics:
+      android.lens.facing (80005): byte[1]
+        [BACK ]
+      android.lens.info.availableFocalLengths (90002): float[1]
+        [6.30 ]
+      android.sensor.info.pixelArraySize (f0006): int32[2]
+        [4080 3060 ]
+      android.sensor.info.pixelArraySizeMaximumResolution (f0010): int32[2]
+        [16320 12240 ]
+--------- 0.090s was the duration of dumpsys media.camera, ending at: 2026-12-01 09:00:16
+-------------------------------------------------------------------------------
+DUMP OF SERVICE notification:
+  (개인 정보가 담길 수 있는 섹션 — 스캐너는 읽고 버린다)
+  NotificationRecord(0x0aa1 pkg=com.example.messenger user=UserHandle{0} id=1 tag=null)
+--------- 0.012s was the duration of dumpsys notification, ending at: 2026-12-01 09:00:16
+------ 2.110s was the duration of 'DUMPSYS' ------

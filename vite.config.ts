@@ -38,10 +38,10 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: base,
-        name: 'iPhone 하드웨어 인스펙터',
+        name: '폰 하드웨어 인스펙터',
         short_name: 'HW 인스펙터',
         description:
-          'sysdiagnose·Analytics 로그를 기기 안에서만 분석해 부품 제조사와 배터리 상태를 보여 주는 오프라인 도구',
+          '아이폰 sysdiagnose · 갤럭시 bugreport 로그를 기기 안에서만 분석해 부품 제조사와 배터리 수명을 보여 주는 오프라인 도구',
         lang: 'ko',
         dir: 'ltr',
         start_url: base,
