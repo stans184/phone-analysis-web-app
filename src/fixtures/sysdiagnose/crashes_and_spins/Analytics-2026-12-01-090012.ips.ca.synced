@@ -1,0 +1,7 @@
+{"bug_type":"211","timestamp":"2026-12-01 09:00:12.00 +0900","os_version":"iPhone OS 26.1 (23B85)","roots_installed":0,"incident_id":"5E3C2A1B-DEMO-4F00-9A11-000000000001"}
+{"_marker":"<metadata>","startTimestamp":"2026-11-30T00:00:00Z","rolloverReason":"scheduled"}
+{"message":{"Count":12,"bundleID":"com.apple.mobilesafari"},"name":"com.apple.springboard.appLaunch","numDaysAggregated":1,"sampling":100.0}
+{"message":{"last_value_CycleCount":311,"last_value_MaximumFCC":4712,"last_value_NominalChargeCapacity":4096,"last_value_MaximumCapacityPercent":89,"last_value_AppleRawMaxCapacity":4058,"last_value_MinimumFCC":3998,"last_value_UpdateTime":1796083200,"min_value_CycleCount":300},"name":"BatteryConfigValueHistogramFinal_V2","numDaysAggregated":1,"sampling":100.0}
+this line is not json {"CycleCount": broken
+{"message":{"CycleCount":5},"name":"com.apple.demo.unrelatedCounter","numDaysAggregated":1,"sampling":100.0}
+{"_marker":"<end-of-file>"}

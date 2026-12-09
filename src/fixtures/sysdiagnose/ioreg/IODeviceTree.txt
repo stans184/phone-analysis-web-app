@@ -1,0 +1,62 @@
++-o Root  <class IORegistryEntry, id 0x100000100, retain 26>
+  | {
+  |   "IOKitBuildVersion" = "Darwin Kernel Version 25.1.0: Mon Oct 20 19:32:47 PDT 2025; root:xnu-12377.42.6~55/RELEASE_ARM64_T8140"
+  |   "IOKitDiagnostics" = {"Instance allocation"=2140812,"Container allocation"=19735672,"Pageable allocation"=114688,"Classes"={"IOService"=1243,"IOPlatformDevice"=391}}
+  | }
+  |
+  +-o D94AP  <class IOPlatformExpertDevice, id 0x100000110, registered, matched, active, busy 0 (2117 ms), retain 39>
+    | {
+    |   "#address-cells" = <02000000>
+    |   "AAPL,phandle" = <01000000>
+    |   "compatible" = <"D94AP","iPhone17,2","AppleARM">
+    |   "model" = <"iPhone17,2">
+    |   "name" = <"device-tree">
+    |   "target-type" = <"D94">
+    |   "serial-number" = <"DEMO7H2KQ1XY">
+    |   "region-info" = <"KH/A">
+    |   "clock-frequency" = <00366e01>
+    | }
+    |
+    +-o chosen  <class IOService, id 0x100000111, !registered, !matched, active, busy 0, retain 6>
+    | | {
+    | |   "AAPL,phandle" = <02000000>
+    | |   "dram-vendor" = <534b2068796e69780000000000000000>
+    | |   "dram-vendor-id" = <06000000>
+    | |   "dram-size" = <0000000002000000>
+    | |   "dram-type" = <"LPDDR5X">
+    | |   "firmware-version" = <"iBoot-13822.42.2">
+    | |   "name" = <"chosen">
+    | |   "unique-chip-id" = <0e2a3b4c5d6e0000>
+    | | }
+    | |
+    | +-o iBoot  <class IOService, id 0x100000112, !registered, !matched, active, busy 0, retain 4>
+    |     {
+    |       "name" = <"iBoot">
+    |       "start-time" = <a2f4c90100000000>
+    |     }
+    |
+    +-o product  <class IOService, id 0x10000013a, !registered, !matched, active, busy 0, retain 5>
+    | | {
+    | |   "AAPL,phandle" = <3a000000>
+    | |   "coverglass-serial-number" = <"FCW4283DEMO0001">
+    | |   "ambient-light-sensor-serial-num" = <"ALS4283DEMO0002">
+    | |   "name" = <"product">
+    | |   "product-description" = <"iPhone 16 Pro Max">
+    | |   "product-name" = <"iPhone 16 Pro Max">
+    | |   "raw-panel-serial-number" = <"G9N4283A1QZ2PLK1C+DE14283A1XN7+PROD+8B2E0C11">
+    | | }
+    | |
+    +-o arm-io@10F00000  <class IOPlatformDevice, id 0x100000150, registered, matched, active, busy 0 (1688 ms), retain 12>
+      | {
+      |   "AAPL,phandle" = <50000000>
+      |   "compatible" = <"arm-io,t8140">
+      |   "name" = <"arm-io">
+      | }
+      |
+      +-o ans@0  <class IOPlatformDevice, id 0x100000188, registered, matched, active, busy 0 (12 ms), retain 9>
+        {
+          "compatible" = <"iop,ascwrap-v6">
+          "name" = <"ans">
+          "role" = <"ANS2">
+        }
+

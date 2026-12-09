@@ -1,0 +1,78 @@
++-o Root  <class IORegistryEntry, id 0x100000100, retain 26>
+  | {
+  |   "IOKitBuildVersion" = "Darwin Kernel Version 25.1.0: Mon Oct 20 19:32:47 PDT 2025; root:xnu-12377.42.6~55/RELEASE_ARM64_T8140"
+  |   "IORegistryPlanes" = {"IOService"="IOService","IODeviceTree"="IODeviceTree","IOPower"="IOPower"}
+  | }
+  |
+  +-o D94AP  <class IOPlatformExpertDevice, id 0x100000110, registered, matched, active, busy 0 (2117 ms), retain 39>
+    | {
+    |   "IOPlatformSerialNumber" = "DEMO7H2KQ1XY"
+    |   "IOPlatformUUID" = "0D1A3E5F-DEMO-4C2B-8A11-000000000000"
+    |   "compatible" = <"D94AP","iPhone17,2","AppleARM">
+    |   "model" = <"iPhone17,2">
+    |   "name" = <"device-tree">
+    | }
+    |
+    +-o AppleARMPE  <class AppleARMPE, id 0x100000120, registered, matched, active, busy 0 (2002 ms), retain 22>
+      +-o arm-io@10F00000  <class IOPlatformDevice, id 0x100000150, registered, matched, active, busy 0 (1688 ms), retain 12>
+      | +-o ans@0  <class AppleARMIODevice, id 0x100000188, registered, matched, active, busy 0 (12 ms), retain 9>
+      | | +-o AppleANS3CGv2Controller  <class AppleANS3CGv2Controller, id 0x1000003a0, registered, matched, active, busy 0 (10 ms), retain 8>
+      | |   +-o AppleANS3NVMeController  <class AppleANS3NVMeController, id 0x1000003b2, registered, matched, active, busy 0 (9 ms), retain 10>
+      | |     | {
+      | |     |   "Vendor Name" = "Apple"
+      | |     |   "Model Number" = "APPLE SSD AP0256Z"
+      | |     |   "Serial Number" = "0ba0168f3d27c9a1"
+      | |     |   "Firmware Revision" = "1346.40.1"
+      | |     |   "Controller Characteristics" = {"vendor-name"="Kioxia          ","chip-id"="S5E","nand-marketing-name"="btlc_3d_g6_2p_256","cell-type"=3,"default-bits-per-cell"=3,"capacity"=256060514304,"page-size"=16384}
+      | |     |   "Physical Interconnect" = "Apple Fabric"
+      | |     | }
+      | |     |
+      | |     +-o IONVMeBlockStorageDevice@1  <class IONVMeBlockStorageDevice, id 0x1000003c1, registered, matched, active, busy 0 (2 ms), retain 7>
+      | |       | {
+      | |       |   "Device Characteristics" = {"Product Name"="APPLE SSD AP0256Z","Vendor Name"="Apple","Serial Number"="0ba0168f3d27c9a1","Product Revision Level"="1346.40.1"}
+      | |       | }
+      | |       |
+      | |       +-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x1000003c5, registered, matched, active, busy 0 (1 ms), retain 6>
+      | |         +-o APPLE SSD AP0256Z Media  <class IOMedia, id 0x1000003d0, registered, matched, active, busy 0 (1 ms), retain 11>
+      | |             {
+      | |               "Whole" = Yes
+      | |               "Size" = 256060514304
+      | |               "Content" = "GUID_partition_scheme"
+      | |             }
+      | |
+      | +-o isp@20000000  <class AppleARMIODevice, id 0x100000240, registered, matched, active, busy 0 (44 ms), retain 10>
+      | | +-o AppleH16CamIn  <class AppleH16CamIn, id 0x100000600, registered, matched, active, busy 0 (31 ms), retain 14>
+      | |     {
+      | |       "BackCameraModuleSerialNumString" = "DN84281RGHT1Q4A1H"
+      | |       "BackCameraModuleSerialNum" = <444e38343238315247485431513441314800>
+      | |       "BackSuperWideCameraModuleSerialNumString" = "DNM4281JKQ2ZK90PB"
+      | |       "BackTeleCameraModuleSerialNumString" = "DNL4280ACX1HF2C0R"
+      | |       "FrontCameraModuleSerialNumString" = "DNP4279F2L1LQ0N4K"
+      | |       "FrontIRCameraModuleSerialNumString" = "DPC4277XW9J0LVR2C"
+      | |       "FirmwareVersion" = "H16 ISP 2.402.0"
+      | |     }
+      | |
+      | +-o usb-drd0@2280000  <class AppleARMIODevice, id 0x100000300, registered, matched, active, busy 0 (5 ms), retain 8>
+      |   +-o AppleUSBHostDevice  <class AppleUSBHostDevice, id 0x100000700, registered, matched, active, busy 0 (3 ms), retain 9>
+      |       {
+      |         "USB Product Name" = "Demo USB-C Accessory"
+      |         "Serial Number" = "ACC00000DEMO"
+      |         "Vendor Name" = "Generic"
+      |       }
+      |
+      +-o charger  <class AppleARMIODevice, id 0x100000400, registered, matched, active, busy 0 (88 ms), retain 7>
+        +-o AppleSmartBatteryManager  <class AppleSmartBatteryManager, id 0x100000410, registered, matched, active, busy 0 (86 ms), retain 6>
+          +-o AppleSmartBattery  <class AppleSmartBattery, id 0x100000420, registered, matched, active, busy 0 (85 ms), retain 9>
+              {
+                "Serial" = "F5D4281Q7XK1M9QAJ"
+                "CycleCount" = 312
+                "MaxCapacity" = 100
+                "CurrentCapacity" = 76
+                "AppleRawMaxCapacity" = 4061
+                "AppleRawCurrentCapacity" = 3087
+                "Temperature" = 2987
+                "Voltage" = 3987
+                "ExternalConnected" = No
+                "BatteryData" = {"StateOfCharge"=76,"Serial"="F5D4281Q7XK1M9QAJ","DesignCapacity"=4685,"FullChargeCapacity"=4072,"NominalChargeCapacity"=4090,"CycleCount"=312,"Qmax"=(4210),"ChemID"=29961,"LifetimeData"={"UpdateTime"=1796083200,"MaximumTemperature"=452,"MinimumTemperature"=48}}
+              }
+

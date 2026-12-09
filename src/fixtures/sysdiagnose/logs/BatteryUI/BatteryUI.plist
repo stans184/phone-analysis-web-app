@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>MaximumCapacityPercent</key>
+	<integer>89</integer>
+	<key>CycleCount</key>
+	<integer>311</integer>
+	<key>LastUpdate</key>
+	<date>2026-12-01T00:00:00Z</date>
+	<key>ServiceRecommended</key>
+	<false/>
+	<key>Notes</key>
+	<string>Demo &amp; test fixture</string>
+</dict>
+</plist>

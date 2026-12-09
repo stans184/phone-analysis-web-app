@@ -1,0 +1,287 @@
+/* 폰트는 npm 패키지(OFL)에서 로컬 번들 — 외부 CDN 을 쓰지 않는다. */
+@import '@fontsource-variable/bricolage-grotesque/wght.css';
+@import '@fontsource-variable/martian-mono/wdth.css';
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- 디자인 토큰: 계측 장비 패널(다크) / 제도용지(라이트) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #efede6;
+  --surface: #fbfaf6;
+  --surface-2: #f3f1ea;
+  --ink: #151513;
+  --ink-2: #44443e;
+  --muted: #76756c;
+  --line: rgba(21, 21, 19, 0.11);
+  --line-strong: rgba(21, 21, 19, 0.24);
+  --accent: #d9480f;
+  --accent-soft: rgba(217, 72, 15, 0.1);
+  --accent-ink: #ffffff;
+  --grid-dot: rgba(21, 21, 19, 0.1);
+  --code-bg: #f1eee5;
+  /* 상태 팔레트 (good / warning / critical) — 항상 아이콘·라벨과 함께 쓴다 */
+  --good: #0aac23;
+  --good-track: #cfeed4;
+  --good-ink: #006c10;
+  --warning: #fbb315;
+  --warning-track: #fbe9bf;
+  --warning-ink: #8a5a00;
+  --critical: #dc3c3d;
+  --critical-track: #f6d2d2;
+  --critical-ink: #a32021;
+  --statusbar: #151513;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0c0d0b;
+  --surface: #141512;
+  --surface-2: #1b1c18;
+  --ink: #ecebe4;
+  --ink-2: #bdbcb2;
+  --muted: #8b8a80;
+  --line: rgba(236, 235, 228, 0.09);
+  --line-strong: rgba(236, 235, 228, 0.2);
+  --accent: #ff6b2c;
+  --accent-soft: rgba(255, 107, 44, 0.12);
+  --accent-ink: #170903;
+  --grid-dot: rgba(236, 235, 228, 0.07);
+  --code-bg: #0f100e;
+  --good: #0aac23;
+  --good-track: #15361b;
+  --good-ink: #53c556;
+  --warning: #fbb315;
+  --warning-track: #3d2f10;
+  --warning-ink: #fbc54a;
+  --critical: #dc3c3d;
+  --critical-track: #3e1819;
+  --critical-ink: #ff7b7b;
+  --statusbar: #0c0d0b;
+}
+
+@theme inline {
+  --font-sans: 'Bricolage Grotesque Variable', 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  --font-mono: 'Martian Mono Variable', 'SF Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-code: var(--code-bg);
+  --color-good: var(--good);
+  --color-good-ink: var(--good-ink);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-critical: var(--critical);
+  --color-critical-ink: var(--critical-ink);
+}
+
+/* ---------- 기본 ---------- */
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  background-color: var(--bg);
+  /* 회로도 방안지 느낌의 점 격자 */
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
+  background-size: 20px 20px;
+  background-attachment: fixed;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 아이폰 홈 화면 앱(black-translucent 상태바)에서 라이트 모드 상태바 글자 대비 확보 */
+.statusbar-shield {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  background: var(--statusbar);
+  z-index: 60;
+}
+
+.safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.safe-bottom {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-stretch: 87.5%;
+}
+
+/* ---------- 벤토 그리드 ---------- */
+.bento {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'battery' 'display' 'memory' 'storage' 'camera' 'sources';
+}
+
+@media (min-width: 768px) {
+  .bento {
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'battery display'
+      'battery memory'
+      'storage sources'
+      'camera camera';
+  }
+}
+
+@media (min-width: 1100px) {
+  .bento {
+    grid-template-columns: 1.15fr 1fr 1fr;
+    grid-template-areas:
+      'battery display memory'
+      'battery storage sources'
+      'camera camera camera';
+  }
+}
+
+.area-battery { grid-area: battery; }
+.area-display { grid-area: display; }
+.area-memory { grid-area: memory; }
+.area-storage { grid-area: storage; }
+.area-camera { grid-area: camera; }
+.area-sources { grid-area: sources; }
+
+/* ---------- 부품 태그 카드 ---------- */
+.part-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 12px 28px -22px rgba(0, 0, 0, 0.45);
+}
+
+.dark .part-card {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 32px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* 꼬리표 구멍 */
+.part-card::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg);
+}
+
+/* 절취선 */
+.perforation {
+  height: 1px;
+  background-image: linear-gradient(90deg, var(--line-strong) 50%, transparent 50%);
+  background-size: 8px 1px;
+}
+
+/* ---------- 근거 아코디언 ---------- */
+details.evidence > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details.evidence > summary::-webkit-details-marker {
+  display: none;
+}
+details.evidence[open] .chevron {
+  transform: rotate(90deg);
+}
+
+/* ---------- 제조사 로고 브랜드 색 (근사값, 다크 모드는 밝은 톤) ---------- */
+.vendor-logo { --brand: currentColor; }
+.vendor-samsung { --brand: #1428a0; }
+.vendor-lg { --brand: #a50034; }
+.vendor-boe { --brand: #0a74b8; }
+.vendor-sk { --brand: #e4002b; }
+.vendor-sk2 { --brand: #f47725; }
+.vendor-micron { --brand: #1c5aa6; }
+.vendor-sandisk { --brand: #d71e28; }
+.vendor-sharp { --brand: #e60012; }
+.vendor-desay { --brand: #1d5bb8; }
+.vendor-sunwoda { --brand: #e7600e; }
+.vendor-simplo { --brand: #00896f; }
+.vendor-atl { --brand: #2b6cb0; }
+.dark .vendor-samsung { --brand: #8ea2ff; }
+.dark .vendor-lg { --brand: #ff5c93; }
+.dark .vendor-boe { --brand: #52b9f0; }
+.dark .vendor-sk { --brand: #ff4d6a; }
+.dark .vendor-sk2 { --brand: #ff9a55; }
+.dark .vendor-micron { --brand: #77a9ff; }
+.dark .vendor-sandisk { --brand: #ff5a63; }
+.dark .vendor-sharp { --brand: #ff4b55; }
+.dark .vendor-desay { --brand: #7aa7ff; }
+.dark .vendor-sunwoda { --brand: #ff9a50; }
+.dark .vendor-simplo { --brand: #3fd1b0; }
+.dark .vendor-atl { --brand: #7fb2ff; }
+
+/* ---------- 모션 ---------- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise-in {
+  animation: rise-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes scan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+.scanline {
+  animation: scan 1.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .scanline {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+  }
+}
+
+dialog::backdrop {
+  background: rgba(8, 8, 6, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

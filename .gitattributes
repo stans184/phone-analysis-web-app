@@ -1,0 +1,9 @@
+# Windows 에서 커밋해도 CI(Linux)와 같은 바이트가 되도록 LF 로 고정한다.
+* text=auto eol=lf
+
+# 바이너리 픽스처·아이콘은 변환하지 않는다.
+*.png binary
+*.gz binary
+*.tgz binary
+*.tar binary
+*.plist binary

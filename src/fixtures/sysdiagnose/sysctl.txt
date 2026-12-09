@@ -1,0 +1,7 @@
+hw.ncpu: 6
+hw.memsize: 8053063680
+hw.machine: iPhone17,2
+hw.model: D94AP
+kern.osproductversion: 26.1
+kern.osversion: 23B85
+kern.osrelease: 25.1.0

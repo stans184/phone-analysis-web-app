@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- CSP 는 프로덕션 빌드에서만 vite.config.ts 의 transformIndexHtml 훅이 주입한다. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#efede6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0d0b" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="sysdiagnose·Analytics 로그를 기기 안에서만 분석해 iPhone 부품 제조사와 배터리 상태를 보여 주는 오프라인 도구" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="format-detection" content="telephone=no, email=no, address=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="HW 인스펙터" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <title>iPhone 하드웨어 인스펙터</title>
+  </head>
+  <body>
+    <div class="statusbar-shield" aria-hidden="true"></div>
+    <div id="root"></div>
+    <noscript>이 도구는 JavaScript 가 필요합니다. 모든 분석은 브라우저 안에서만 이뤄집니다.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

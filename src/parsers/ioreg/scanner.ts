@@ -1,0 +1,82 @@
+import { forEachLine } from '../lineSplitter';
+
+/** 관심 키가 있는 속성 줄 하나 */
+export interface IoregHit {
+  key: string;
+  /** '=' 오른쪽 원문 값 */
+  raw: string;
+  line: number;
+  /** 근거 표시용 원문 줄 (트리 기호 제거, 길이 제한) */
+  text: string;
+  nodeName: string | null;
+  className: string | null;
+  /** 'Root › D94AP › product' 형태 */
+  nodePath: string;
+}
+
+interface NodeFrame {
+  name: string;
+  className: string;
+  depth: number;
+}
+
+// "  | +-o AppleSmartBattery  <class AppleSmartBattery, id 0x1000002a1, registered, ...>"
+const NODE_LINE = /^([ |]*)\+-o (.+?)  <class ([^,>\s]+)/;
+// '    |   "CycleCount" = 312'
+const PROPERTY_LINE = /^[ |]*"((?:[^"\\]|\\.)*)" = (.*)$/;
+
+export const EVIDENCE_MAX = 400;
+
+export function evidenceText(line: string): string {
+  const text = line.replace(/^[ |]+/, '').trimEnd();
+  return text.length > EVIDENCE_MAX ? `${text.slice(0, EVIDENCE_MAX)}…` : text;
+}
+
+/**
+ * ioreg 출력(IODeviceTree.txt / IOService.txt)을 한 줄씩 읽는 스캐너.
+ * 노드 스택으로 현재 위치(클래스·경로)를 추적하고, 관심 키가 있는 줄만 보관한다.
+ * 노드 구조를 못 찾은 줄도 키가 맞으면 nodeName=null 로 보관한다 (포맷 변화 대비 폴백).
+ */
+export class IoregScanner {
+  readonly hits: IoregHit[] = [];
+  nodeCount = 0;
+  private readonly stack: NodeFrame[] = [];
+  private readonly match: (key: string) => boolean;
+
+  constructor(match: (key: string) => boolean) {
+    this.match = match;
+  }
+
+  push(line: string, lineNo: number): void {
+    const node = NODE_LINE.exec(line);
+    if (node) {
+      const depth = Math.floor(node[1].length / 2);
+      while (this.stack.length && this.stack[this.stack.length - 1].depth >= depth) this.stack.pop();
+      this.stack.push({ name: node[2].trim(), className: node[3], depth });
+      this.nodeCount++;
+      return;
+    }
+    // 빠른 거르기: 속성 줄은 반드시 '"' 와 ' = ' 를 포함한다.
+    if (line.indexOf('" = ') === -1) return;
+    const prop = PROPERTY_LINE.exec(line);
+    if (!prop) return;
+    const key = prop[1];
+    if (!this.match(key)) return;
+    const top = this.stack[this.stack.length - 1];
+    this.hits.push({
+      key,
+      raw: prop[2],
+      line: lineNo,
+      text: evidenceText(line),
+      nodeName: top?.name ?? null,
+      className: top?.className ?? null,
+      nodePath: this.stack.map((f) => f.name).join(' › '),
+    });
+  }
+}
+
+export function scanIoregText(text: string, match: (key: string) => boolean): IoregScanner {
+  const scanner = new IoregScanner(match);
+  forEachLine(text, (line, n) => scanner.push(line, n));
+  return scanner;
+}
