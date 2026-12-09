@@ -18,6 +18,14 @@ export function byteCounter(onBytes: (total: number) => void): TransformStream<U
   });
 }
 
+/**
+ * DecompressionStream 을 Uint8Array 변환 스트림으로 만든다.
+ * lib.dom 타입이 BufferSource 기준이라 필요한 캐스트를 이 한곳에만 둔다.
+ */
+export function decompressor(format: 'gzip' | 'deflate-raw'): ReadableWritablePair<Uint8Array, Uint8Array> {
+  return new DecompressionStream(format as CompressionFormat) as unknown as ReadableWritablePair<Uint8Array, Uint8Array>;
+}
+
 export function supportsGzipStream(): boolean {
   return typeof DecompressionStream !== 'undefined';
 }
@@ -36,8 +44,6 @@ export async function openTarStream(
   if (!supportsGzipStream()) {
     throw new Error('이 브라우저는 gzip 스트림 해제(DecompressionStream)를 지원하지 않습니다. iOS 16.4 이상 또는 최신 브라우저가 필요합니다.');
   }
-  const decompressed = counted.pipeThrough(
-    new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>,
-  );
+  const decompressed = counted.pipeThrough(decompressor('gzip'));
   return { stream: decompressed, compression };
 }

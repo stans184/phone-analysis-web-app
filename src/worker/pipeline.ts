@@ -5,8 +5,10 @@
  * iPhone: sysdiagnose .tar.gz(스트리밍 TAR) 또는 압축을 푼 폴더/개별 파일
  * Galaxy: bugreport/SysDump .zip(필요한 항목만 해제) 또는 dumpstate 텍스트
  */
+import { CappedSink, formatLimit, LimitError, MAX_ROUTED_ENTRY_BYTES, MAX_TAR_BYTES, MAX_ZIP_BODY_BYTES, MAX_ZIP_SIDE_BYTES } from '../archive/limits';
 import { openTarStream } from '../archive/openArchive';
 import { pumpStream } from '../archive/sinks';
+import type { EntrySink } from '../archive/tarStream';
 import { streamTar, TarFormatError } from '../archive/tarStream';
 import { openZipEntry, readZipDirectory, readZipText, ZipFormatError, type ZipEntry } from '../archive/zip';
 import { baseName } from '../parsers/common/paths';
@@ -48,6 +50,20 @@ function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === 'AbortError';
 }
 
+/** 파일 하나를 스캐너로 넘기는 양을 제한한다. 넘치면 그 파일은 '일부만 읽음' 으로 표시한다. */
+function capped(sink: EntrySink | null, path: string, warnings: string[], mark: () => void): EntrySink | null {
+  if (!sink) return null;
+  return new CappedSink(sink, MAX_ROUTED_ENTRY_BYTES, () => {
+    mark();
+    warnings.push(`${baseName(path)} 이(가) ${formatLimit(MAX_ROUTED_ENTRY_BYTES)} 를 넘어 앞부분만 분석했습니다.`);
+  });
+}
+
+/** 내용으로 판별한 종류(kind)가 Galaxy 종류일 때만 쓴다 */
+function galaxyKind(kind: SourceKind | undefined): GalaxySourceKind | undefined {
+  return kind === 'bugreport' || kind === 'dumpstateBoard' ? kind : undefined;
+}
+
 /* ================= iPhone ================= */
 
 /** sysdiagnose .tar.gz / .tar 를 스트리밍으로 분석한다. */
@@ -64,7 +80,8 @@ export async function analyzeArchive(file: Blob, name: string, onProgress: Progr
 
   try {
     const result = await streamTar(stream, {
-      route: (meta) => collector.route(meta.path, meta.size),
+      route: (meta) => capped(collector.route(meta.path, meta.size), meta.path, collector.warnings, () => collector.markLastPartial()),
+      maxTotalBytes: MAX_TAR_BYTES,
       onEntry: (meta) => {
         progress.entries++;
         progress.current = meta.path;
@@ -80,7 +97,7 @@ export async function analyzeArchive(file: Blob, name: string, onProgress: Progr
   } catch (e) {
     if (isAbort(e)) throw e;
     if (collector.matched === 0) {
-      if (e instanceof TarFormatError) throw e;
+      if (e instanceof TarFormatError || e instanceof LimitError) throw e;
       throw new Error(`아카이브 압축 해제에 실패했습니다: ${errorMessage(e)}`);
     }
     collector.markLastPartial();
@@ -110,7 +127,7 @@ export async function analyzeFiles(files: InputFile[], label: string, onProgress
   for (const file of files) {
     progress.entries++;
     progress.current = file.path;
-    const sink = collector.route(file.path, file.blob.size);
+    const sink = capped(collector.route(file.path, file.blob.size), file.path, collector.warnings, () => collector.markLastPartial());
     if (!sink) {
       progress.bytesRead += file.blob.size;
       emit();
@@ -193,14 +210,19 @@ export async function analyzeGalaxyZip(file: Blob, name: string, onProgress: Pro
     if (!sink) continue;
     emit();
     try {
-      const stream = await openZipEntry(file, entry, (n) => {
-        progress.bytesRead = done + n;
-        emit();
-      });
+      const stream = await openZipEntry(
+        file,
+        entry,
+        (n) => {
+          progress.bytesRead = done + n;
+          emit();
+        },
+        kind === 'bugreport' ? MAX_ZIP_BODY_BYTES : MAX_ZIP_SIDE_BYTES,
+      );
       await pumpStream(stream, sink, undefined, options.signal);
     } catch (e) {
       if (isAbort(e)) throw e;
-      if (e instanceof ZipFormatError && kind === 'bugreport') throw e;
+      if ((e instanceof ZipFormatError || e instanceof LimitError) && kind === 'bugreport') throw e;
       collector.markLastPartial(`압축 해제 중 오류로 일부만 읽었습니다: ${errorMessage(e)}`);
       collector.warnings.push(`${baseName(entry.name)} 을(를) 끝까지 읽지 못했습니다: ${errorMessage(e)}`);
     }
@@ -225,7 +247,7 @@ export async function analyzeGalaxyFiles(files: InputFile[], label: string, onPr
     current: null,
   };
   const emit = () => onProgress({ ...progress, matched: collector.matched });
-  const kindOf = (f: InputFile) => (f.kind as GalaxySourceKind | undefined) ?? classifyGalaxyPath(f.path);
+  const kindOf = (f: InputFile) => galaxyKind(f.kind) ?? classifyGalaxyPath(f.path);
   // 본문을 먼저, 큰 파일을 먼저 (본문이 둘 이상이면 큰 쪽만 분석)
   const ordered = [...files].sort((a, b) => Number(kindOf(b) === 'bugreport') - Number(kindOf(a) === 'bugreport') || b.blob.size - a.blob.size);
 

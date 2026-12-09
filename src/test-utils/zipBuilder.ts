@@ -12,6 +12,8 @@ export interface ZipSpec {
   /** 로컬 헤더에 크기를 쓰지 않고 데이터 뒤 디스크립터에 쓴다 (bit 3) */
   descriptor?: boolean;
   encrypted?: boolean;
+  /** 헤더에 적을 '압축 해제 크기'를 실제와 다르게 (크기를 속인 압축 폭탄 재현용) */
+  declaredSize?: number;
 }
 
 export interface ZipLayout {
@@ -75,7 +77,7 @@ export function buildZip(specs: ZipSpec[], options: { zip64?: boolean } = {}): Z
     w.u16(0x21);
     w.u32(spec.descriptor ? 0 : crc);
     w.u32(spec.descriptor ? 0 : body.length);
-    w.u32(spec.descriptor ? 0 : raw.length);
+    w.u32(spec.descriptor ? 0 : (spec.declaredSize ?? raw.length));
     w.u16(name.length);
     w.u16(0);
     w.bytes(name);
@@ -87,7 +89,7 @@ export function buildZip(specs: ZipSpec[], options: { zip64?: boolean } = {}): Z
       w.u32(body.length);
       w.u32(raw.length);
     }
-    central.push({ spec, name, crc, comp: body.length, size: raw.length, offset, flags, method });
+    central.push({ spec, name, crc, comp: body.length, size: spec.declaredSize ?? raw.length, offset, flags, method });
   }
 
   const dirStart = w.length;

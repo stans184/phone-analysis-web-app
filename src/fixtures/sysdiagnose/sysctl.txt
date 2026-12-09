@@ -1,4 +1,9 @@
 hw.ncpu: 6
+hw.nperflevels: 2
+hw.perflevel0.physicalcpu: 2
+hw.perflevel0.name: Performance
+hw.perflevel1.physicalcpu: 4
+hw.perflevel1.name: Efficiency
 hw.memsize: 8053063680
 hw.machine: iPhone17,2
 hw.model: D94AP

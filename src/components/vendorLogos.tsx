@@ -206,4 +206,55 @@ export const VENDOR_LOGOS: Record<VendorId, LogoDefinition> = {
       </>
     ),
   },
+  broadcom: {
+    width: 150,
+    className: 'vendor-broadcom',
+    render: () => (
+      <>
+        <circle cx="13" cy="16" r="12" fill="var(--brand)" />
+        <path d="M5 18.5c2.4 0 3.3-6.5 5.6-6.5s2.1 6.5 4.8 6.5 2.6-6.5 5.6-6.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+        {word('BROADCOM', { x: 31, length: 118, weight: 700, size: 20 })}
+      </>
+    ),
+  },
+  cowell: {
+    width: 104,
+    className: 'vendor-cowell',
+    render: () => (
+      <>
+        <path d="M14 8.5a8 8 0 1 0 0 15" fill="none" stroke="var(--brand)" strokeWidth="3.4" strokeLinecap="round" />
+        {word('Cowell', { x: 20, length: 83, weight: 700 })}
+      </>
+    ),
+  },
+  foxconn: {
+    width: 128,
+    className: 'vendor-foxconn',
+    render: () => word('FOXCONN', { length: 126, weight: 800, fill: 'var(--brand)', size: 21, spacing: 1 }),
+  },
+  nxp: {
+    width: 70,
+    className: 'vendor-nxp',
+    render: () => (
+      <>
+        {word('NXP', { length: 58, weight: 800, fill: 'var(--brand)', size: 24 })}
+        <rect x="61" y="7" width="8" height="8" rx="1.5" fill="var(--brand)" />
+      </>
+    ),
+  },
+  cirrus: {
+    width: 136,
+    className: 'vendor-cirrus',
+    render: () => (
+      <>
+        <path d="M3 22c3-9 9-13 17-12-5 1-9 5-11 12z" fill="var(--brand)" />
+        {word('CIRRUS LOGIC', { x: 24, length: 111, weight: 700, size: 17 })}
+      </>
+    ),
+  },
+  tsmc: {
+    width: 76,
+    className: 'vendor-tsmc',
+    render: () => word('tsmc', { length: 74, weight: 800, fill: 'var(--brand)', size: 25 }),
+  },
 };

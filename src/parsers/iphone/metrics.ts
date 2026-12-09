@@ -10,6 +10,15 @@ export type BatteryMetricKey =
   | 'maximumFcc'
   | 'maximumCapacityPercent';
 
+export const METRIC_KEYS: readonly BatteryMetricKey[] = [
+  'cycleCount',
+  'designCapacity',
+  'nominalChargeCapacity',
+  'rawMaxCapacity',
+  'maximumFcc',
+  'maximumCapacityPercent',
+];
+
 const METRIC_BY_NORMALIZED: Record<string, BatteryMetricKey> = {
   cyclecount: 'cycleCount',
   designcapacity: 'designCapacity',
@@ -113,8 +122,12 @@ export function excerptAround(line: string, needle: string, before = 60, after =
   return `${start > 0 ? '…' : ''}${trimmed.slice(start, end)}${end < trimmed.length ? '…' : ''}`;
 }
 
-/** 텍스트 줄에서 "Key": 123 / Key=123 / Key: 123 형태의 배터리 수치를 찾는다. */
-const TEXT_METRIC = /"?([A-Za-z][A-Za-z_]*)"?\s*[:=]\s*"?(-?\d+(?:\.\d+)?)/g;
+/**
+ * 텍스트 줄에서 "Key": 123 / Key=123 / Key: 123 형태의 배터리 수치를 찾는다.
+ * 뒤돌아보기 (?<![A-Za-z_]) 로 키는 단어 시작에서만 시작한다 — 긴 글자 덩어리 안의 모든 위치에서
+ * 다시 훑던 제곱 시간 문제(64KB 줄 2초)를 없앤다.
+ */
+const TEXT_METRIC = /(?<![A-Za-z_])"?([A-Za-z][A-Za-z_]{0,80})"?\s*[:=]\s*"?(-?\d+(?:\.\d+)?)/g;
 
 export function scanMetricText(line: string): { key: BatteryMetricKey; rawKey: string; value: number }[] {
   const out: { key: BatteryMetricKey; rawKey: string; value: number }[] = [];

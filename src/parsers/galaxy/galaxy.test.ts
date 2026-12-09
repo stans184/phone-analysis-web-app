@@ -46,8 +46,8 @@ describe('Galaxy S26 Ultra (가상 bugreport)', () => {
     expect(r.device.uiVersion?.value).toBe('8.5');
     expect(r.device.osBuild?.value).toBe('S948NKSU1AYK7');
     expect(r.device.securityPatch?.value).toBe('2026-11-01');
-    expect(r.device.soc?.value).toEqual({ vendorId: 'qualcomm', name: 'Snapdragon 8 Elite Gen 5', code: 'SM8850' });
-    expect(r.device.soc?.confidence).toBe('derived');
+    expect(r.soc.ap?.value).toEqual({ vendorId: 'qualcomm', name: 'Snapdragon 8 Elite Gen 5', code: 'SM8850' });
+    expect(r.soc.ap?.confidence).toBe('derived');
   });
 
   it('배터리: ASOC 수명 · 사용량 ÷ 100 사이클 · 최고 온도 · 설계 용량 · 날짜', () => {

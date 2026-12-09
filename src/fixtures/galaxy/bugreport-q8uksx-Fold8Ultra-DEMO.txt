@@ -11,19 +11,27 @@ Command line: (가상 데이터)
 Bugreport format version: 2.0
 Dumpstate info: id=1 pid=5310 dry_run=0 parallel_run=1 args=bugreportd -d -p -z
 ------ SYSTEM PROPERTIES (getprop) ------
+[gsm.version.baseband]: [F976NKSU1AYK5,F976NKSU1AYK5]
 [persist.sys.locale]: [ko-KR]
 [ro.board.platform]: [canoe]
+[ro.boot.baseband]: [msm]
+[ro.boot.bootreason]: [reboot,userrequested]
 [ro.boot.hardware]: [qcom]
+[ro.boot.verifiedbootstate]: [green]
+[ro.boot.warranty_bit]: [0]
 [ro.build.PDA]: [F976NKSU1AYK5]
 [ro.build.display.id]: [BP4A.251105.006.F976NKSU1AYK5]
 [ro.build.version.oneui]: [80500]
 [ro.build.version.release]: [16]
 [ro.build.version.sdk]: [36]
 [ro.build.version.security_patch]: [2026-11-01]
+[ro.csc.sales_code]: [KOO]
+[ro.product.board]: [canoe]
 [ro.product.device]: [q8u]
 [ro.product.model]: [SM-F976N]
 [ro.product.name]: [q8uksx]
 [ro.product.vendor.model]: [SM-F976N]
+[ro.revision]: [5]
 [ro.serialno]: [R3DEMOFOLD8U]
 [ro.soc.manufacturer]: [QTI]
 [ro.soc.model]: [SM8850]
@@ -38,6 +46,9 @@ Dumpstate info: id=1 pid=5310 dry_run=0 parallel_run=1 args=bugreportd -d -p -z
 <6>[    3.110830]  [4:   cameraserver: 1250] cam_sensor: rear tele sensor S5K3K1 probe ok
 <6>[    3.111102]  [4:   cameraserver: 1250] cam_sensor: front cover sensor S5K3J1 probe ok
 <6>[    3.111377]  [4:   cameraserver: 1250] cam_sensor: front inner (UDC) sensor HI847 probe ok
+<6>[    3.402118]  [1:  kworker/u16:2:  152] icnss2: WLAN FW ready, chip wcn7880 (FastConnect, DEMO)
+<6>[    3.517340]  [5:  kworker/u16:4:  233] cs35l43 2-0040: Cirrus Logic CS35L43 revision B1 probe ok (DEMO)
+<6>[    3.611902]  [2:  kworker/u16:1:  197] nxp-nci 3-0028: sn220 NFC controller probe ok (DEMO)
 ------ 0.198s was the duration of 'KERNEL LOG (dmesg)' ------
 ------ MEMORY INFO (/proc/meminfo) ------
 MemTotal:       15634228 kB
@@ -68,6 +79,7 @@ Current Battery Service state:
   mSavedBatteryAsoc: 94
   mSavedBatteryUsage: 21480
   mSavedBatteryMaxTemp: 452
+  mSavedBatteryMaxCurrent: 4512
   FirstUseDate: 20260725
   LLB MAN: 20260611
 --------- 0.007s was the duration of dumpsys battery, ending at: 2026-12-01 09:10:43
@@ -145,4 +157,24 @@ Number of normal camera devices: 5
       android.sensor.info.pixelArraySize (f0006): int32[2]
         [4080 3060 ]
 --------- 0.081s was the duration of dumpsys media.camera, ending at: 2026-12-01 09:10:44
+-------------------------------------------------------------------------------
+DUMP OF SERVICE fingerprint:
+  Sensor type: side-fingerprint (capacitive, DEMO)
+--------- 0.004s was the duration of dumpsys fingerprint, ending at: 2026-12-01 09:10:44
+-------------------------------------------------------------------------------
+DUMP OF SERVICE nfc:
+mState=on
+--------- 0.003s was the duration of dumpsys nfc, ending at: 2026-12-01 09:10:44
+-------------------------------------------------------------------------------
+DUMP OF SERVICE usb:
+  ports=[UsbPort{id=port0, supportedModes=dual}]
+--------- 0.002s was the duration of dumpsys usb, ending at: 2026-12-01 09:10:44
+-------------------------------------------------------------------------------
+DUMP OF SERVICE uwb:
+  UWB state: enabled (DEMO)
+--------- 0.002s was the duration of dumpsys uwb, ending at: 2026-12-01 09:10:44
+-------------------------------------------------------------------------------
+DUMP OF SERVICE vibrator_manager:
+  Vibrator HAL: present (DEMO)
+--------- 0.002s was the duration of dumpsys vibrator_manager, ending at: 2026-12-01 09:10:44
 ------ 1.870s was the duration of 'DUMPSYS' ------

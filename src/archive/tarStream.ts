@@ -1,4 +1,5 @@
 import { ByteQueue } from './byteQueue';
+import { formatLimit, LimitError } from './limits';
 import {
   BLOCK_SIZE,
   decodeLongName,
@@ -29,6 +30,8 @@ export interface TarStreamOptions {
   route(meta: TarEntryMeta): EntrySink | null;
   onEntry?(meta: TarEntryMeta, routed: boolean): void;
   signal?: AbortSignal;
+  /** 해제된 TAR 바이트 총량 상한 (압축 폭탄 방어). 넘으면 LimitError */
+  maxTotalBytes?: number;
   /** PAX / GNU LongName 같은 메타데이터 엔트리의 최대 크기 (악성 입력 방어). */
   maxMetaSize?: number;
 }
@@ -74,8 +77,10 @@ export async function streamTar(
   const reader = source.getReader();
   const queue = new ByteQueue();
   const maxMetaSize = options.maxMetaSize ?? 1024 * 1024;
+  const maxTotal = options.maxTotalBytes ?? Infinity;
   let eof = false;
   let consumed = 0;
+  let received = 0;
 
   const checkAbort = () => {
     if (options.signal?.aborted) throw options.signal.reason ?? new DOMException('Aborted', 'AbortError');
@@ -86,7 +91,13 @@ export async function streamTar(
       checkAbort();
       const { done, value } = await reader.read();
       if (done) eof = true;
-      else queue.push(value);
+      else {
+        received += value.byteLength;
+        if (received > maxTotal) {
+          throw new LimitError(`압축을 푼 크기가 ${formatLimit(maxTotal)} 를 넘어 읽기를 멈췄습니다. 손상되었거나 압축 폭탄으로 의심되는 파일입니다.`);
+        }
+        queue.push(value);
+      }
     }
     return queue.length >= n;
   };

@@ -8,9 +8,21 @@ import type { WorkerRequest, WorkerResponse } from './protocol';
 interface WorkerScope {
   postMessage(message: WorkerResponse): void;
   onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
+  addEventListener(type: 'unhandledrejection', listener: (event: PromiseRejectionEvent) => void): void;
 }
 
+// 워커 전역 객체(DedicatedWorkerGlobalScope)는 DOM lib 에 없어 필요한 부분만 좁혀 쓴다.
 const scope = self as unknown as WorkerScope;
+
+function messageOf(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+// 처리하지 못한 비동기 오류도 화면에 오류로 알린다 (무한 로딩 방지).
+scope.addEventListener('unhandledrejection', (event) => {
+  event.preventDefault();
+  scope.postMessage({ type: 'error', message: `분석 중 오류가 발생했습니다: ${messageOf(event.reason)}` });
+});
 const PROGRESS_INTERVAL_MS = 100;
 
 scope.onmessage = async (event) => {
@@ -34,6 +46,6 @@ scope.onmessage = async (event) => {
             : await analyzeGalaxyFiles(request.files, request.label, onProgress, { demo: request.demo });
     scope.postMessage({ type: 'result', report });
   } catch (e) {
-    scope.postMessage({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+    scope.postMessage({ type: 'error', message: messageOf(e) });
   }
 };

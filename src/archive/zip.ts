@@ -8,7 +8,8 @@
  * 지원: stored(0) / deflate(8), 데이터 디스크립터(bit 3), ZIP64, UTF-8 파일명.
  * 미지원: 암호화(bit 0), 분할 ZIP, 기타 압축 방식 → ZipFormatError
  */
-import { byteCounter } from './openArchive';
+import { byteLimit, formatLimit, LimitError, MAX_ZIP_BODY_BYTES } from './limits';
+import { byteCounter, decompressor } from './openArchive';
 
 export interface ZipEntry {
   name: string;
@@ -153,9 +154,13 @@ export async function openZipEntry(
   blob: Blob,
   entry: ZipEntry,
   onCompressedBytes?: (total: number) => void,
+  maxBytes = MAX_ZIP_BODY_BYTES,
 ): Promise<ReadableStream<Uint8Array>> {
   if (entry.flags & 0x1) throw new ZipFormatError(`암호화된 ZIP 항목(${entry.name})은 열 수 없습니다. 암호 없이 다시 저장해 주세요.`);
   if (entry.method !== 0 && entry.method !== 8) throw new ZipFormatError(`지원하지 않는 압축 방식(${entry.method})입니다: ${entry.name}`);
+  if (entry.uncompressedSize > maxBytes) {
+    throw new LimitError(`${entry.name} 의 압축을 풀면 ${formatLimit(maxBytes)} 를 넘습니다. 분석하지 않았습니다.`);
+  }
 
   const local = await view(blob, entry.localHeaderOffset, entry.localHeaderOffset + 30);
   if (local.byteLength < 30 || local.getUint32(0, true) !== SIG_LOCAL) throw new ZipFormatError(`ZIP 항목 머리가 손상되었습니다: ${entry.name}`);
@@ -167,12 +172,15 @@ export async function openZipEntry(
   if (!supportsDeflateRaw()) {
     throw new ZipFormatError('이 브라우저는 ZIP 압축 해제(DecompressionStream deflate-raw)를 지원하지 않습니다. 최신 Chrome·삼성 인터넷·Safari 16.4 이상이 필요합니다.');
   }
-  return raw.pipeThrough(new DecompressionStream('deflate-raw' as CompressionFormat) as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
+  // 중앙 디렉터리에 적힌 해제 크기보다 많이 풀리면 멈춘다 (크기를 속인 압축 폭탄 대비)
+  return raw
+    .pipeThrough(decompressor('deflate-raw'))
+    .pipeThrough(byteLimit(entry.uncompressedSize, () => `${entry.name} 이(가) 선언된 크기보다 많이 풀립니다. 손상되었거나 압축 폭탄으로 의심되어 중단했습니다.`));
 }
 
 /** 작은 텍스트 항목(main_entry.txt 등)을 문자열로 읽는다. */
 export async function readZipText(blob: Blob, entry: ZipEntry, limit = 64 * 1024): Promise<string> {
   if (entry.uncompressedSize > limit) throw new ZipFormatError(`${entry.name} 이(가) 너무 큽니다.`);
-  const stream = await openZipEntry(blob, entry);
+  const stream = await openZipEntry(blob, entry, undefined, limit);
   return new Response(stream).text();
 }

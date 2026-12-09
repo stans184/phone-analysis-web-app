@@ -1,4 +1,5 @@
 import { forEachLine } from '../../common/lineSplitter';
+import { scrubNetworkIds } from '../../common/privacy';
 
 /** 관심 키가 있는 속성 줄 하나 */
 export interface IoregHit {
@@ -16,6 +17,17 @@ export interface IoregHit {
   nodeLine: number | null;
 }
 
+/** 관심 노드 (이름·클래스로 부품을 인식할 때 쓴다) */
+export interface IoregNode {
+  name: string;
+  className: string;
+  line: number;
+  text: string;
+  nodePath: string;
+}
+
+const MAX_NODES = 300;
+
 interface NodeFrame {
   name: string;
   className: string;
@@ -31,7 +43,7 @@ const PROPERTY_LINE = /^[ |]*"((?:[^"\\]|\\.)*)" = (.*)$/;
 export const EVIDENCE_MAX = 400;
 
 export function evidenceText(line: string): string {
-  const text = line.replace(/^[ |]+/, '').trimEnd();
+  const text = scrubNetworkIds(line.replace(/^[ |]+/, '').trimEnd());
   return text.length > EVIDENCE_MAX ? `${text.slice(0, EVIDENCE_MAX)}…` : text;
 }
 
@@ -42,12 +54,15 @@ export function evidenceText(line: string): string {
  */
 export class IoregScanner {
   readonly hits: IoregHit[] = [];
+  readonly nodes: IoregNode[] = [];
   nodeCount = 0;
   private readonly stack: NodeFrame[] = [];
   private readonly match: (key: string) => boolean;
+  private readonly matchNode: ((name: string, className: string) => boolean) | null;
 
-  constructor(match: (key: string) => boolean) {
+  constructor(match: (key: string) => boolean, matchNode: ((name: string, className: string) => boolean) | null = null) {
     this.match = match;
+    this.matchNode = matchNode;
   }
 
   push(line: string, lineNo: number): void {
@@ -55,8 +70,12 @@ export class IoregScanner {
     if (node) {
       const depth = Math.floor(node[1].length / 2);
       while (this.stack.length && this.stack[this.stack.length - 1].depth >= depth) this.stack.pop();
-      this.stack.push({ name: node[2].trim(), className: node[3], depth, line: lineNo });
+      const name = node[2].trim();
+      this.stack.push({ name, className: node[3], depth, line: lineNo });
       this.nodeCount++;
+      if (this.matchNode && this.nodes.length < MAX_NODES && this.matchNode(name, node[3])) {
+        this.nodes.push({ name, className: node[3], line: lineNo, text: evidenceText(line), nodePath: this.stack.map((f) => f.name).join(' › ') });
+      }
       return;
     }
     // 빠른 거르기: 속성 줄은 반드시 '"' 와 ' = ' 를 포함한다.
@@ -79,8 +98,12 @@ export class IoregScanner {
   }
 }
 
-export function scanIoregText(text: string, match: (key: string) => boolean): IoregScanner {
-  const scanner = new IoregScanner(match);
+export function scanIoregText(
+  text: string,
+  match: (key: string) => boolean,
+  matchNode: ((name: string, className: string) => boolean) | null = null,
+): IoregScanner {
+  const scanner = new IoregScanner(match, matchNode);
   forEachLine(text, (line, n) => scanner.push(line, n));
   return scanner;
 }

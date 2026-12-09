@@ -83,6 +83,12 @@ export function CameraDetail({ report }: { report: HardwareReport }) {
         </EmptyNote>
       )}
 
+      {!galaxy && cameras.length ? (
+        <p className="rounded-xl bg-surface-2 px-3 py-2 text-[11.5px] leading-[1.55] text-ink-2 ring-1 ring-line" data-testid="camera-ios-note">
+          iOS 로그는 내부 이미지 센서(Sony 등)가 아닌 모듈 조립사 시리얼만 기록합니다. 표시한 제조사는 카메라 모듈을 조립한 회사이며, 시리얼 앞 3자리 코드표(명세 제공)에 따른 추정입니다.
+        </p>
+      ) : null}
+
       {galaxy && cameras.length ? (
         <p className="text-[11.5px] leading-[1.55] text-muted">
           화소 수는 센서 최대 해상도(픽셀 배열)로 계산했습니다. 고화소 센서는 평소 4개·16개 화소를 묶어(비닝) 12MP 등으로 찍으므로 사진 해상도와 다를 수 있습니다.

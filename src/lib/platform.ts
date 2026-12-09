@@ -7,12 +7,6 @@ export function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-export function isStandalone(): boolean {
-  if (typeof window === 'undefined') return false;
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-}
-
 /** tar.gz 스트리밍 해제에 필요한 DecompressionStream('gzip') 지원 여부 (iOS 16.4+) */
 export function supportsGzipStream(): boolean {
   if (typeof DecompressionStream === 'undefined') return false;

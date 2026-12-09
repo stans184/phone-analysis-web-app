@@ -19,7 +19,13 @@ export type VendorId =
   | 'qualcomm'
   | 'exynos'
   | 'mediatek'
-  | 'omnivision';
+  | 'omnivision'
+  | 'broadcom'
+  | 'cowell'
+  | 'foxconn'
+  | 'nxp'
+  | 'cirrus'
+  | 'tsmc';
 
 export interface VendorInfo {
   id: VendorId;
@@ -49,6 +55,12 @@ export const VENDORS: Record<VendorId, VendorInfo> = {
   exynos: { id: 'exynos', name: 'Samsung Exynos', nameKo: '엑시노스', pattern: /exynos/i },
   mediatek: { id: 'mediatek', name: 'MediaTek', nameKo: '미디어텍', pattern: /mediatek|dimensity/i },
   omnivision: { id: 'omnivision', name: 'OmniVision', nameKo: '옴니비전', pattern: /omnivision/i },
+  broadcom: { id: 'broadcom', name: 'Broadcom', nameKo: '브로드컴', pattern: /broadcom|\bbcm\d|bcmdhd/i },
+  cowell: { id: 'cowell', name: 'Cowell', nameKo: '코웰', pattern: /\bcowell\b/i },
+  foxconn: { id: 'foxconn', name: 'Foxconn', nameKo: '폭스콘', pattern: /foxconn|hon\s*hai/i },
+  nxp: { id: 'nxp', name: 'NXP', pattern: /\bnxp\b/i },
+  cirrus: { id: 'cirrus', name: 'Cirrus Logic', nameKo: '시러스 로직', pattern: /cirrus/i },
+  tsmc: { id: 'tsmc', name: 'TSMC', pattern: /\btsmc\b/i },
 };
 
 export const VENDOR_IDS = Object.keys(VENDORS) as VendorId[];
@@ -60,8 +72,4 @@ export function vendorFromName(text: string | null | undefined): VendorId | null
     if (VENDORS[id].pattern.test(text)) return id;
   }
   return null;
-}
-
-export function vendorName(id: VendorId | null | undefined): string | null {
-  return id ? VENDORS[id].name : null;
 }

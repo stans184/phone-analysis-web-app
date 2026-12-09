@@ -107,7 +107,8 @@ class Parser {
       this.ws();
       if (this.s[this.i] !== '=') throw new ParseError('dict =');
       this.i++;
-      entries[key] = this.value(depth + 1);
+      // '__proto__' 같은 키도 프로토타입이 아니라 자기 속성으로 둔다 (악의적 입력 대비)
+      Object.defineProperty(entries, key, { value: this.value(depth + 1), enumerable: true, writable: true, configurable: true });
       this.ws();
       const ch = this.s[this.i++];
       if (ch === ',') continue;

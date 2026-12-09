@@ -82,32 +82,6 @@ export function StatList({ rows, columns = 2 }: { rows: StatRow[]; columns?: 1 |
   );
 }
 
-export type StatusTone = 'good' | 'warning' | 'critical' | 'neutral';
-
-const TONE_STYLE: Record<StatusTone, string> = {
-  good: 'text-good-ink',
-  warning: 'text-warning-ink',
-  critical: 'text-critical-ink',
-  neutral: 'text-muted',
-};
-const TONE_DOT: Record<StatusTone, string> = {
-  good: 'bg-good',
-  warning: 'bg-warning',
-  critical: 'bg-critical',
-  neutral: 'bg-muted',
-};
-
-/** 상태 배지: 색만으로 뜻을 전하지 않도록 항상 아이콘 + 글자를 함께 쓴다. */
-export function StatusBadge({ tone, icon, children }: { tone: StatusTone; icon: IconName; children: ReactNode }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${TONE_STYLE[tone]}`}>
-      <span className={`size-1.5 rounded-full ${TONE_DOT[tone]}`} aria-hidden="true" />
-      <Icon name={icon} className="size-4" />
-      {children}
-    </span>
-  );
-}
-
 export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="rounded-xl border border-dashed border-line-strong px-3 py-2.5 text-[13px] leading-5 text-muted">{children}</p>;
 }

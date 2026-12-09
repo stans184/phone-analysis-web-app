@@ -26,9 +26,64 @@ export class PlistError extends Error {}
 
 const MAX_DEPTH = 64;
 
+/** '__proto__' 같은 키도 프로토타입이 아니라 자기 속성으로 둔다 (악의적 plist 대비) */
+function setOwn(obj: Record<string, PlistValue>, key: string, value: PlistValue): void {
+  Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
 /* ------------------------------ XML ------------------------------ */
 
-const XML_TOKEN = /<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>|<(\/?)([A-Za-z]+)([^>]*?)(\/?)>|([^<]+)/g;
+interface XmlToken {
+  index: number;
+  closing: boolean;
+  /** 태그 이름 (글자 데이터면 null) */
+  tag: string | null;
+  selfClosing: boolean;
+  chars?: string;
+}
+
+function isAsciiLetter(c: number): boolean {
+  return (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+}
+
+/**
+ * 선형 시간 XML 토큰화. '<' · '>' · 닫는 표시를 indexOf 로만 찾는다.
+ * (이전 정규식은 닫히지 않은 '<?' 나 '<a' 가 반복되면 매 위치에서 끝까지 다시 훑어 4MB 에서 수십 분이 걸렸다)
+ * 처리 명령·주석·DOCTYPE 은 건너뛰고, 닫히지 않은 태그를 만나면 거기서 멈춘다.
+ */
+function* xmlTokens(text: string): Generator<XmlToken> {
+  const n = text.length;
+  let i = 0;
+  while (i < n) {
+    const lt = text.indexOf('<', i);
+    if (lt === -1) {
+      yield { index: i, closing: false, tag: null, selfClosing: false, chars: text.slice(i) };
+      return;
+    }
+    if (lt > i) yield { index: i, closing: false, tag: null, selfClosing: false, chars: text.slice(i, lt) };
+    const skipTo = (close: string, from: number) => {
+      const end = text.indexOf(close, from);
+      return end === -1 ? -1 : end + close.length;
+    };
+    let next: number;
+    if (text.startsWith('<?', lt)) next = skipTo('?>', lt + 2);
+    else if (text.startsWith('<!--', lt)) next = skipTo('-->', lt + 4);
+    else if (text.startsWith('<!', lt)) next = skipTo('>', lt + 2);
+    else {
+      const gt = text.indexOf('>', lt + 1);
+      if (gt === -1) return;
+      let inner = text.slice(lt + 1, gt);
+      const closing = inner.startsWith('/');
+      if (closing) inner = inner.slice(1);
+      let k = 0;
+      while (k < inner.length && isAsciiLetter(inner.charCodeAt(k))) k++;
+      yield { index: lt, closing, tag: k > 0 ? inner.slice(0, k) : null, selfClosing: inner.endsWith('/') };
+      next = gt + 1;
+    }
+    if (next === -1) return;
+    i = next;
+  }
+}
 
 function decodeEntities(s: string): string {
   return s
@@ -73,7 +128,7 @@ export function parseXmlPlist(text: string): ParsedPlist {
     if (parent.type === 'array') (parent.value as PlistValue[]).push(value);
     else if (parent.type === 'dict') {
       if (parent.pendingKey === undefined) throw new PlistError('dict 값 앞에 key 가 없습니다.');
-      (parent.value as Record<string, PlistValue>)[parent.pendingKey] = value;
+      setOwn(parent.value as Record<string, PlistValue>, parent.pendingKey, value);
       parent.pendingKey = undefined;
     }
   };
@@ -85,10 +140,9 @@ export function parseXmlPlist(text: string): ParsedPlist {
     return [...parent.path, `[${(parent.value as PlistValue[]).length}]`];
   };
 
-  XML_TOKEN.lastIndex = 0;
-  for (let m = XML_TOKEN.exec(text); m; m = XML_TOKEN.exec(text)) {
-    countLines(m.index);
-    const [, closing, tagName, , selfClosing, chars] = m;
+  for (const token of xmlTokens(text)) {
+    countLines(token.index);
+    const { closing, tag: tagName, selfClosing, chars } = token;
     if (chars !== undefined) {
       if (collectingKey) keyText += chars;
       else if (stack.length && stack[stack.length - 1].type === 'scalar') stack[stack.length - 1].text += chars;
@@ -185,6 +239,8 @@ function base64ToBytes(b64: string): Uint8Array {
 /* ---------------------------- Binary ----------------------------- */
 
 const APPLE_EPOCH_MS = 978307200000;
+/** 객체 생성 상한: 같은 객체를 여러 번 참조해 크기를 부풀리는 plist(참조 폭탄)를 막는다 */
+const MAX_OBJECTS = 200_000;
 
 export function parseBinaryPlist(bytes: Uint8Array): ParsedPlist {
   const magic = String.fromCharCode(...bytes.subarray(0, 8));
@@ -211,15 +267,26 @@ export function parseBinaryPlist(bytes: Uint8Array): ParsedPlist {
     return readUint(tableOffset + ref * offsetSize, offsetSize);
   };
 
-  const readLength = (pos: number, low: number): { length: number; start: number } => {
-    if (low !== 0x0f) return { length: low, start: pos + 1 };
-    const marker = bytes[pos + 1];
-    const intSize = 1 << (marker & 0x0f);
-    return { length: readUint(pos + 2, intSize), start: pos + 2 + intSize };
+  /** 길이 필드를 읽고, 뒤따르는 데이터(length × unit 바이트)가 파일 안에 있는지 확인한다 */
+  const readLength = (pos: number, low: number, unit = 1): { length: number; start: number } => {
+    let length = low;
+    let start = pos + 1;
+    if (low === 0x0f) {
+      const marker = bytes[pos + 1] ?? 0;
+      const intSize = 1 << (marker & 0x0f);
+      length = readUint(pos + 2, intSize);
+      start = pos + 2 + intSize;
+    }
+    if (!Number.isSafeInteger(length) || length < 0 || start + length * unit > trailer) {
+      throw new PlistError('바이너리 plist 길이 필드가 파일 크기를 넘습니다.');
+    }
+    return { length, start };
   };
 
+  let budget = MAX_OBJECTS;
   const readObject = (ref: number, depth: number): PlistValue => {
     if (depth > MAX_DEPTH) throw new PlistError('plist 중첩이 너무 깊습니다.');
+    if (--budget < 0) throw new PlistError('plist 객체가 너무 많습니다 (같은 객체를 반복 참조하는 비정상 파일).');
     const pos = objectOffset(ref);
     const marker = bytes[pos];
     const high = marker >> 4;
@@ -245,7 +312,7 @@ export function parseBinaryPlist(bytes: Uint8Array): ParsedPlist {
         return String.fromCharCode(...bytes.subarray(start, start + length));
       }
       case 0x6: {
-        const { length, start } = readLength(pos, low);
+        const { length, start } = readLength(pos, low, 2);
         let s = '';
         for (let i = 0; i < length; i++) s += String.fromCharCode(view.getUint16(start + i * 2));
         return s;
@@ -253,18 +320,18 @@ export function parseBinaryPlist(bytes: Uint8Array): ParsedPlist {
       case 0x8:
         return readUint(pos + 1, low + 1);
       case 0xa: {
-        const { length, start } = readLength(pos, low);
+        const { length, start } = readLength(pos, low, refSize);
         const out: PlistValue[] = [];
         for (let i = 0; i < length; i++) out.push(readObject(readUint(start + i * refSize, refSize), depth + 1));
         return out;
       }
       case 0xd: {
-        const { length, start } = readLength(pos, low);
+        const { length, start } = readLength(pos, low, refSize * 2);
         const out: Record<string, PlistValue> = {};
         for (let i = 0; i < length; i++) {
           const key = readObject(readUint(start + i * refSize, refSize), depth + 1);
           const value = readObject(readUint(start + (length + i) * refSize, refSize), depth + 1);
-          out[String(key)] = value;
+          setOwn(out, String(key), value);
         }
         return out;
       }

@@ -83,7 +83,13 @@ function roleLabels(count: number, form: GalaxyModel['form'] | null): { role: Pa
  */
 export function extractGalaxyDisplays(scans: GalaxyScan[], form: GalaxyModel['form'] | null): DisplayUnit[] {
   const physical = new Map<string, PhysicalDisplay>();
-  const get = (id: string) => physical.get(id) ?? physical.set(id, { id }).get(id)!;
+  const get = (id: string): PhysicalDisplay => {
+    const existing = physical.get(id);
+    if (existing) return existing;
+    const created: PhysicalDisplay = { id };
+    physical.set(id, created);
+    return created;
+  };
 
   for (const f of allHits(scans, (s) => s.displayDevices)) {
     const id = f.hit.groups[2].replace('local:', '');

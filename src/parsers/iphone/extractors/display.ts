@@ -45,8 +45,13 @@ export function extractDisplays(ioreg: IoregSource[]): DisplayUnit[] {
   const groups = [...byValue.values()];
   const separate =
     groups.length >= 2 && groups.every((g, i) => groups.every((h, j) => i === j || ![...g.nodes].some((n) => h.nodes.has(n))));
-  if (separate) return groups.map((g, i) => unit(chooseField(g.fields)!, i, groups.length));
+  if (separate) {
+    return groups.flatMap((g, i) => {
+      const field = chooseField(g.fields);
+      return field ? [unit(field, i, groups.length)] : [];
+    });
+  }
 
-  const panelSerial = chooseField(candidates.map((c) => c.field))!;
-  return [unit(panelSerial, 0, 1)];
+  const panelSerial = chooseField(candidates.map((c) => c.field));
+  return panelSerial ? [unit(panelSerial, 0, 1)] : [];
 }

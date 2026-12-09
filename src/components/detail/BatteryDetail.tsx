@@ -50,13 +50,43 @@ function BatteryUnitView({ unit, platform, showRole }: { unit: BatteryUnit; plat
     rows.push({ label: 'iOS 표시 최대 용량', value: formatPercent(unit.maximumCapacityPercent.value), hint: '설정 › 배터리 › 배터리 성능 상태에 보이는 값' });
   }
   if (unit.designCapacity) rows.push({ label: '설계 용량', value: formatMah(unit.designCapacity.value) });
+  const estimated = (f: { confidence: string } | undefined) => (f?.confidence === 'estimated' ? <ConfidenceTag confidence="estimated" /> : null);
   if (unit.maxTemperature) {
     rows.push({
       label: '기록된 최고 온도',
-      value: `${unit.maxTemperature.value}°C`,
+      value: (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          {unit.maxTemperature.value}°C {estimated(unit.maxTemperature)}
+        </span>
+      ),
       sub: unit.maxTemperature.confidence === 'derived' ? <span className="text-[11px] text-muted">0.1°C 단위 원값 ÷ 10</span> : undefined,
     });
   }
+  if (unit.minTemperature) {
+    rows.push({
+      label: '기록된 최저 온도',
+      value: (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          {unit.minTemperature.value}°C {estimated(unit.minTemperature)}
+        </span>
+      ),
+    });
+  }
+  if (unit.operatingHours) {
+    rows.push({
+      label: '총 가동 시간',
+      value: (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          {formatNumber(unit.operatingHours.value)}시간 {estimated(unit.operatingHours)}
+        </span>
+      ),
+      hint: 'LifetimeData TotalOperatingTime',
+    });
+  }
+  if (unit.maxChargeCurrent) {
+    rows.push({ label: '최대 충전 전류', value: `${formatNumber(unit.maxChargeCurrent.value)}mA`, hint: platform === 'galaxy' ? 'mSavedBatteryMaxCurrent' : 'LifetimeData MaximumChargeCurrent' });
+  }
+  if (unit.maxPackVoltage) rows.push({ label: '최대 팩 전압', value: `${formatNumber(unit.maxPackVoltage.value)}mV`, hint: 'LifetimeData MaximumPackVoltage' });
   if (unit.firstUseDate) rows.push({ label: '첫 사용일', value: unit.firstUseDate.value });
   if (unit.manufactureDate) rows.push({ label: '제조일', value: unit.manufactureDate.value });
   if (unit.usageRaw) rows.push({ label: '사용량 원값', value: <span className="mono text-[13px]">{formatNumber(unit.usageRaw.value)}</span>, hint: 'mSavedBatteryUsage' });
@@ -111,6 +141,10 @@ function BatteryUnitView({ unit, platform, showRole }: { unit: BatteryUnit; plat
           { label: 'MaximumFCC', evidence: unit.maximumFcc?.evidence },
           { label: 'AppleRawMaxCapacity', evidence: unit.rawMaxCapacity?.evidence },
           { label: '최고 온도', note: unit.maxTemperature?.note, evidence: unit.maxTemperature?.evidence },
+          { label: '최저 온도', note: unit.minTemperature?.note, evidence: unit.minTemperature?.evidence },
+          { label: '총 가동 시간', note: unit.operatingHours?.note, evidence: unit.operatingHours?.evidence },
+          { label: '최대 충전 전류', note: unit.maxChargeCurrent?.note, evidence: unit.maxChargeCurrent?.evidence },
+          { label: '최대 팩 전압', note: unit.maxPackVoltage?.note, evidence: unit.maxPackVoltage?.evidence },
           { label: '첫 사용일', evidence: unit.firstUseDate?.evidence },
           { label: '제조일', evidence: unit.manufactureDate?.evidence },
           { label: '배터리 시리얼', evidence: unit.serial?.evidence, alternates: unit.serial?.alternates },

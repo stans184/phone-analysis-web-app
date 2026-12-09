@@ -55,11 +55,16 @@ export const BATTERY_MANUFACTURER_CODES: Record<string, [VendorId | null, string
 };
 
 /**
- * 카메라: 카메라 모듈 시리얼 앞자리 (모듈 조립사 기준 — 이미지 센서 제조사와 다를 수 있음).
- * 2026-12 기준 공개된 코드표를 찾지 못해 비워 둔다. 실제 로그로 확인되면 여기에 추가한다.
- * 예) { prefix: 'XXX', vendorId: 'lg-innotek', label: 'LG Innotek', source: 'community' }
+ * 카메라: 카메라 모듈 시리얼 앞 3자리 → 모듈 조립사 (이미지 센서 제조사와는 다르다).
+ * 값은 요청 명세(v3)가 준 접두어이며 Apple 공개 자료로 검증할 수 없어 항상 "추정" 으로 표시한다.
+ * Sharp 는 명세에 접두어가 없어 로고만 준비해 두었다. 확인된 접두어가 생기면 여기에 한 줄 추가한다.
  */
-export const CAMERA_MODULE_PREFIXES: PrefixRule[] = [];
+export const CAMERA_MODULE_PREFIXES: PrefixRule[] = [
+  { prefix: 'DN8', vendorId: 'lg-innotek', label: 'LG Innotek', source: 'spec' },
+  { prefix: 'GCF', vendorId: 'lg-innotek', label: 'LG Innotek', source: 'spec' },
+  { prefix: 'DNM', vendorId: 'cowell', label: 'Cowell', source: 'spec' },
+  { prefix: 'FOW', vendorId: 'foxconn', label: 'Foxconn', source: 'spec' },
+];
 
 /** JEDEC LPDDR 제조사 ID (Mode Register 5) */
 export const DRAM_JEDEC_IDS: Record<number, VendorId> = {

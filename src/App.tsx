@@ -5,6 +5,7 @@ import { GuideModal } from './components/help/GuideModal';
 import { ErrorPanel, ProgressPanel } from './components/input/ProgressPanel';
 import { Landing } from './components/landing/Landing';
 import { ResultView } from './components/result/ResultView';
+import { ErrorBoundary } from './components/shell/ErrorBoundary';
 import { Toasts, type ToastItem } from './components/shell/Toasts';
 import { TopBar } from './components/shell/TopBar';
 import { demoInputFiles, DEMO_ROOT } from './fixtures/demoFiles';
@@ -126,16 +127,18 @@ export function App() {
   return (
     <MaskContext.Provider value={masker}>
       {state.status === 'done' ? (
-        <ResultView
-          report={state.report}
-          masked={masked}
-          theme={theme}
-          onToggleMask={() => setMasked((m) => !m)}
-          onToggleTheme={toggleTheme}
-          onCopy={onCopy}
-          onNew={onNew}
-          onGuide={openGuide}
-        />
+        <ErrorBoundary onReset={onNew}>
+          <ResultView
+            report={state.report}
+            masked={masked}
+            theme={theme}
+            onToggleMask={() => setMasked((m) => !m)}
+            onToggleTheme={toggleTheme}
+            onCopy={onCopy}
+            onNew={onNew}
+            onGuide={openGuide}
+          />
+        </ErrorBoundary>
       ) : (
         <div className="flex min-h-dvh flex-col">
           <TopBar theme={theme} onToggleTheme={toggleTheme} onHelp={openGuide} onHome={onNew} />

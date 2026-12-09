@@ -3,7 +3,6 @@ import { formatMemory, formatStorage } from '../../lib/format';
 import type { HardwareReport } from '../../parsers/common/types';
 import { EvidenceAccordion } from '../evidence/EvidenceAccordion';
 import { ConfidenceTag, EmptyNote, SerialText, StatList, type StatRow } from '../common/ui';
-import { VendorLogo } from '../VendorLogo';
 import { VendorVerdict } from './VendorVerdict';
 
 /** 듀얼 부품(메인/커버 등) 구분 제목 */
@@ -82,7 +81,6 @@ export function DisplayDetail({ report }: { report: HardwareReport }) {
 
 export function MemoryDetail({ report }: { report: HardwareReport }) {
   const { memory } = report;
-  const soc = report.device.soc;
   return (
     <div className="flex flex-col gap-4">
       <VendorVerdict
@@ -93,27 +91,11 @@ export function MemoryDetail({ report }: { report: HardwareReport }) {
       <BigValue value={formatMemory(memory.sizeBytes?.value)} unit={memory.type?.value} confidence={memory.sizeBytes?.confidence} />
       {memory.sizeBytes?.note ? <p className="text-[11.5px] leading-[1.5] text-muted">{memory.sizeBytes.note}</p> : null}
 
-      {soc ? (
-        <section className="flex flex-col gap-2.5 border-t border-line pt-4" data-testid="soc">
-          <p className="text-[11.5px] text-muted">AP (시스템 온 칩)</p>
-          <div className="flex min-h-[44px] items-center rounded-xl bg-surface-2 px-3.5 py-2 ring-1 ring-line">
-            <VendorLogo vendorId={soc.value.vendorId} label={soc.value.name} size="lg" />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <span className="text-[15px] font-bold tracking-tight">{soc.value.name}</span>
-            {soc.value.code ? <span className="mono text-[12px] text-ink-2">{soc.value.code}</span> : null}
-            <ConfidenceTag confidence={soc.confidence} />
-          </div>
-          {soc.note ? <p className="text-[12px] leading-[1.45] text-muted">{soc.note}</p> : null}
-        </section>
-      ) : null}
-
       <EvidenceAccordion
         groups={[
           { label: '제조사', note: memory.vendor?.note, evidence: memory.vendor?.evidence, alternates: memory.vendor?.alternates },
           { label: '용량', note: memory.sizeBytes?.note, evidence: memory.sizeBytes?.evidence, alternates: memory.sizeBytes?.alternates },
           { label: '규격', evidence: memory.type?.evidence },
-          { label: 'AP', note: soc?.note, evidence: soc?.evidence, alternates: soc?.alternates },
         ]}
       />
     </div>
@@ -157,6 +139,23 @@ export function StorageDetail({ report }: { report: HardwareReport }) {
           { label: '시리얼', evidence: storage.serial?.evidence },
         ]}
       />
+    </div>
+  );
+}
+
+/** 타일 3: 메모리(DRAM) 와 스토리지(NAND/UFS) 를 한 상세에 차례로 */
+export function MemoryStorageDetail({ report }: { report: HardwareReport }) {
+  const galaxy = report.platform === 'galaxy';
+  return (
+    <div className="flex flex-col gap-7">
+      <section className="flex flex-col gap-4" data-testid="memory-section">
+        <UnitHeading>메모리 (DRAM)</UnitHeading>
+        <MemoryDetail report={report} />
+      </section>
+      <section className="flex flex-col gap-4 border-t border-line pt-5" data-testid="storage-section">
+        <UnitHeading>{galaxy ? '스토리지 (UFS)' : '스토리지 (NAND)'}</UnitHeading>
+        <StorageDetail report={report} />
+      </section>
     </div>
   );
 }

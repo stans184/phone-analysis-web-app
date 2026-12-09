@@ -1,3 +1,4 @@
+import { MODEL_IDENTIFIER } from '../../data/deviceModels';
 import { forEachLine } from '../common/lineSplitter';
 import {
   dateFromFileName,
@@ -19,7 +20,10 @@ export interface AnalyticsResult {
   badLines: number;
 }
 
-const MODEL_ID = /^(iPhone|iPad|iPod)\d+,\d+$/;
+/** JSON 객체(배열·null 제외)인지 */
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
 const MAX_WALK_DEPTH = 8;
 
 /**
@@ -50,9 +54,9 @@ export class AnalyticsScanner {
       } catch {
         parsed = undefined;
       }
-      if (parsed && typeof parsed === 'object') {
+      if (isRecord(parsed)) {
         this.result.jsonLines++;
-        this.handleObject(parsed as Record<string, unknown>, line, lineNo);
+        this.handleObject(parsed, line, lineNo);
         return;
       }
     }
@@ -67,7 +71,8 @@ export class AnalyticsScanner {
   private handleObject(obj: Record<string, unknown>, line: string, lineNo: number): void {
     // 헤더(첫 줄): {"bug_type":"211","os_version":"iPhone OS 18.1 (22B83)","timestamp":"..."}
     if (typeof obj.os_version === 'string' && !this.result.osVersion) {
-      const m = /([\d.]+)\s*\(([0-9A-Za-z]+)\)/.exec(obj.os_version);
+      // 뒤돌아보기로 숫자 덩어리의 시작에서만 시도한다 (긴 숫자열에서 제곱 시간 방지)
+      const m = /(?<![\d.])([\d.]{1,32})\s*\(([0-9A-Za-z]{1,32})\)/.exec(obj.os_version.slice(0, 256));
       this.result.osVersion = {
         version: m?.[1] ?? null,
         build: m?.[2] ?? null,
@@ -78,14 +83,14 @@ export class AnalyticsScanner {
     if (!this.result.productType) {
       for (const k of ['product', 'modelCode', 'model', 'product_type', 'machine']) {
         const v = obj[k];
-        if (typeof v === 'string' && MODEL_ID.test(v)) {
+        if (typeof v === 'string' && MODEL_IDENTIFIER.test(v)) {
           this.result.productType = { value: v, evidence: this.evidence(line, lineNo, k) };
           break;
         }
       }
     }
 
-    const message = (obj.message && typeof obj.message === 'object' ? obj.message : {}) as Record<string, unknown>;
+    const message: Record<string, unknown> = isRecord(obj.message) ? obj.message : {};
     // 배터리 레코드는 last_value_UpdateTime(UTC epoch 초)에 측정 시각을 남긴다.
     const timestamp =
       parseTimestamp(message.last_value_UpdateTime) ??

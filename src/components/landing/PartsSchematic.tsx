@@ -3,11 +3,12 @@
  * 장식용이라 스크린리더에서는 숨긴다.
  */
 const LABELS = [
-  { id: 'P-01', name: '배터리', x: 161, y: 210, lx: 236, ly: 200 },
-  { id: 'P-02', name: '디스플레이', x: 176, y: 56, lx: 236, ly: 40 },
-  { id: 'P-03', name: 'DRAM', x: 96, y: 112, lx: 4, ly: 96 },
-  { id: 'P-04', name: '스토리지', x: 96, y: 140, lx: 4, ly: 150 },
-  { id: 'P-05', name: '카메라', x: 91, y: 47, lx: 4, ly: 34 },
+  { id: 'P-01', name: '디스플레이', x: 176, y: 56, lx: 236, ly: 40 },
+  { id: 'P-02', name: '배터리', x: 161, y: 210, lx: 236, ly: 200 },
+  { id: 'P-03', name: 'RAM·ROM', x: 96, y: 143, lx: 4, ly: 150 },
+  { id: 'P-04', name: '카메라', x: 91, y: 47, lx: 4, ly: 34 },
+  { id: 'P-05', name: 'AP·통신', x: 96, y: 113, lx: 4, ly: 96 },
+  { id: 'P-06', name: '진단', x: 118, y: 164, lx: 236, ly: 120 },
 ] as const;
 
 export function PartsSchematic({ className = '' }: { className?: string }) {

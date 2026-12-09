@@ -1,6 +1,5 @@
 import { galaxyModelFor } from '../../data/deviceModels';
 import { QUALCOMM_PLATFORMS, SOC_MODELS, socKey, socVendorFrom } from '../../data/socModels';
-import { VENDORS } from '../../data/vendors';
 import { chooseField } from '../common/field';
 import type { DeviceSection, Field, SocInfo } from '../common/types';
 import { fieldFrom, propHits } from './common';
@@ -18,7 +17,7 @@ export function decodeOneUi(raw: string): string | null {
   return `${major}.${minor}${patch ? `.${patch}` : ''}`;
 }
 
-function socFromScans(scans: GalaxyScan[]): Field<SocInfo> | undefined {
+export function socFromScans(scans: GalaxyScan[]): Field<SocInfo> | undefined {
   const candidates: Field<SocInfo>[] = [];
   const manufacturer = propHits(scans, ['ro.soc.manufacturer'])[0]?.value;
 
@@ -56,7 +55,8 @@ function socFromScans(scans: GalaxyScan[]): Field<SocInfo> | undefined {
   // 이름이 같은 후보는 근거로 합친다 (코드 표기 차이 'SM8750' vs 'sun' 은 같은 칩)
   const byName = chooseField(candidates.map((c) => ({ ...c, value: c.value.name })));
   if (!byName) return undefined;
-  const primary = candidates.find((c) => c.value.name === byName.value)!;
+  const primary = candidates.find((c) => c.value.name === byName.value);
+  if (!primary) return undefined;
   return { ...primary, evidence: byName.evidence, alternates: byName.alternates };
 }
 
@@ -82,12 +82,11 @@ export function extractGalaxyDevice(scans: GalaxyScan[]): DeviceSection {
     }
   }
 
-  const oneUi = propHits(scans, ['ro.build.version.oneui'])
-    .map((f) => {
-      const v = decodeOneUi(f.value);
-      return v ? fieldFrom(f, v, 'derived', `ro.build.version.oneui ${f.value} → One UI ${v}`) : null;
-    })
-    .filter(Boolean);
+  const oneUi: Field<string>[] = [];
+  for (const f of propHits(scans, ['ro.build.version.oneui'])) {
+    const v = decodeOneUi(f.value);
+    if (v) oneUi.push(fieldFrom(f, v, 'derived', `ro.build.version.oneui ${f.value} → One UI ${v}`));
+  }
 
   const builds = propHits(scans, ['ro.build.PDA', 'ro.build.display.id']).map((f) => fieldFrom(f, f.value));
   for (const scan of scans) {
@@ -103,11 +102,5 @@ export function extractGalaxyDevice(scans: GalaxyScan[]): DeviceSection {
     osBuild: chooseField(builds),
     securityPatch: chooseField(propHits(scans, ['ro.build.version.security_patch']).map((f) => fieldFrom(f, f.value))),
     serial: chooseField(propHits(scans, ['ro.serialno', 'ro.boot.serialno']).map((f) => fieldFrom(f, f.value))),
-    soc: socFromScans(scans),
   };
-}
-
-export function socLabel(soc: SocInfo): string {
-  if (soc.vendorId === 'qualcomm' || soc.vendorId === 'exynos' || soc.vendorId === 'mediatek') return soc.name;
-  return soc.vendorId ? `${VENDORS[soc.vendorId].name} ${soc.name}` : soc.name;
 }

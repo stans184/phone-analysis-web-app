@@ -5,6 +5,7 @@
  *   ioreg·Analytics 이름 → iPhone 로그    dumpstate 머리말 → Galaxy 텍스트
  */
 import { isZipSignature } from '../archive/zip';
+import { baseName } from '../parsers/common/paths';
 import type { GalaxySourceKind, Platform } from '../parsers/common/types';
 import { classifyGalaxyPath, looksLikeBugreport } from '../parsers/galaxy/fileClassifier';
 import { classifyPath } from '../parsers/iphone/fileClassifier';
@@ -62,7 +63,7 @@ export async function sniffFile(file: InputFile): Promise<Sniffed | null> {
 export function labelFor(files: InputFile[], scanned: number): string {
   const roots = new Set(files.map((f) => f.path.split('/')[0]));
   if (files.length && roots.size === 1 && files[0].path.includes('/')) return [...roots][0];
-  return files.length === 1 ? files[0].path.split('/').pop()! : `파일 ${scanned}개`;
+  return files.length === 1 ? baseName(files[0].path) : `파일 ${scanned}개`;
 }
 
 function fromSniffed(file: InputFile, s: Sniffed): AnalysisRequest | null {
@@ -104,8 +105,8 @@ export async function detectRequest(entries: InputFile[]): Promise<Detection> {
   // 목록 안의 압축 파일 하나
   for (const f of entries) {
     if (!(f.blob instanceof File)) continue;
-    if (TAR_ARCHIVE_NAME.test(f.path)) return { platform: 'iphone', kind: 'archive', file: f.blob, label: f.path.split('/').pop()! };
-    if (ZIP_NAME.test(f.path)) return { platform: 'galaxy', kind: 'zip', file: f.blob, label: f.path.split('/').pop()! };
+    if (TAR_ARCHIVE_NAME.test(f.path)) return { platform: 'iphone', kind: 'archive', file: f.blob, label: baseName(f.path) };
+    if (ZIP_NAME.test(f.path)) return { platform: 'galaxy', kind: 'zip', file: f.blob, label: baseName(f.path) };
   }
   return { kind: 'empty', scanned };
 }

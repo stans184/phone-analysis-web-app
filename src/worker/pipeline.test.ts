@@ -45,8 +45,29 @@ function expectDemoReport(r: HardwareReport) {
   expect(b.healthPercent).toMatchObject({ value: 87.3, confidence: 'derived' });
   // 카메라: 같은 시리얼의 문자열/hex 키는 하나로 합쳐진다
   expect(r.cameras.map((c) => c.role)).toEqual(['back-wide', 'back-ultrawide', 'back-tele', 'front', 'front-ir']);
-  expect(r.cameras[0].serial!.evidence).toHaveLength(2);
-  expect(r.cameras.every((c) => c.vendor?.value.vendorId === null)).toBe(true);
+  expect(r.cameras[0].serial?.evidence).toHaveLength(2);
+  // 렌즈별 모듈 시리얼 앞 3자리 → 조립사 (명세 제공 코드표 · 추정). 코드표에 없는 DPC 는 미확인
+  expect(r.cameras.map((c) => c.vendor?.value.vendorId ?? null)).toEqual(['lg-innotek', 'cowell', 'lg-innotek', 'foxconn', null]);
+  expect(r.cameras.every((c) => c.vendor?.confidence === 'estimated')).toBe(true);
+  // AP · 통신
+  expect(r.soc.ap?.value).toEqual({ vendorId: 'apple', name: 'A18 Pro', code: 'T8140' });
+  expect(r.soc.process).toMatchObject({ value: 'TSMC N3E', confidence: 'estimated' });
+  expect(r.soc.cores).toMatchObject({ value: { total: 6, layout: '2P + 4E' }, confidence: 'derived' });
+  expect(r.soc.modem?.value).toMatchObject({ vendorId: 'qualcomm', code: 'SDX71M' });
+  expect(r.soc.wireless?.value.vendorId).toBe('broadcom');
+  // 진단 · 기타: crashes_and_spins 폴더를 봤고 panic-full 이 없으니 '0건' 확인
+  expect(r.system.panics?.value.count).toBe(0);
+  expect(r.system.region?.value).toEqual({ code: 'KH/A', label: '한국' });
+  expect(r.system.boardCode?.value).toBe('D94');
+  expect(r.system.misc.map((m) => m.key)).toEqual(['uwb', 'nfc', 'biometric', 'haptics', 'audio', 'usb']);
+  expect(r.system.misc.find((m) => m.key === 'audio')?.vendor?.value).toMatchObject({ vendorId: 'cirrus', code: 'CS35L27' });
+  // LifetimeData (단위 추정)
+  expect(b.maxTemperature).toMatchObject({ value: 45.2, confidence: 'estimated' });
+  expect(b.minTemperature?.value).toBe(4.8);
+  expect(b.operatingHours?.value).toBe(9874);
+  expect(b.maxChargeCurrent?.value).toBe(4930);
+  expect(b.maxPackVoltage?.value).toBe(4472);
+  expect(r.schemaVersion).toBe(3);
   // 민감 값 목록
   expect(r.sensitiveValues).toEqual(
     expect.arrayContaining(['DEMO7H2KQ1XY', 'F5D4281Q7XK1M9QAJ', '0ba0168f3d27c9a1', 'DN84281RGHT1Q4A1H']),

@@ -8,25 +8,31 @@ export interface SocModel {
   vendorId: VendorId;
   name: string;
   note?: string;
+  /** 제조 공정 (제조사 발표·보도 기준) */
+  process?: string;
+  /** CPU 코어 구성 (제조사 사양 기준) */
+  cores?: { total: number; layout: string };
+  /** AP 에 통합된 모뎀 (사양 기준) */
+  modem?: string;
 }
 
 export const SOC_MODELS: Record<string, SocModel> = {
-  SM8450: { vendorId: 'qualcomm', name: 'Snapdragon 8 Gen 1' },
-  SM8475: { vendorId: 'qualcomm', name: 'Snapdragon 8+ Gen 1' },
-  SM8550: { vendorId: 'qualcomm', name: 'Snapdragon 8 Gen 2' },
-  SM8650: { vendorId: 'qualcomm', name: 'Snapdragon 8 Gen 3' },
-  SM8635: { vendorId: 'qualcomm', name: 'Snapdragon 8s Gen 3' },
-  SM8750: { vendorId: 'qualcomm', name: 'Snapdragon 8 Elite' },
-  SM8850: { vendorId: 'qualcomm', name: 'Snapdragon 8 Elite Gen 5' },
-  S5E9925: { vendorId: 'exynos', name: 'Exynos 2200' },
-  S5E9945: { vendorId: 'exynos', name: 'Exynos 2400' },
-  S5E9955: { vendorId: 'exynos', name: 'Exynos 2500' },
-  S5E9965: { vendorId: 'exynos', name: 'Exynos 2600', note: '출시 전 보도 기준 코드' },
-  S5E8835: { vendorId: 'exynos', name: 'Exynos 1380' },
-  S5E8845: { vendorId: 'exynos', name: 'Exynos 1580' },
-  MT6985: { vendorId: 'mediatek', name: 'Dimensity 9200' },
-  MT6989: { vendorId: 'mediatek', name: 'Dimensity 9300' },
-  MT6991: { vendorId: 'mediatek', name: 'Dimensity 9400' },
+  SM8450: { vendorId: 'qualcomm', name: 'Snapdragon 8 Gen 1', process: 'Samsung 4nm', cores: { total: 8, layout: '1 + 3 + 4' }, modem: 'Snapdragon X65' },
+  SM8475: { vendorId: 'qualcomm', name: 'Snapdragon 8+ Gen 1', process: 'TSMC N4', cores: { total: 8, layout: '1 + 3 + 4' }, modem: 'Snapdragon X65' },
+  SM8550: { vendorId: 'qualcomm', name: 'Snapdragon 8 Gen 2', process: 'TSMC N4', cores: { total: 8, layout: '1 + 4 + 3' }, modem: 'Snapdragon X70' },
+  SM8650: { vendorId: 'qualcomm', name: 'Snapdragon 8 Gen 3', process: 'TSMC N4P', cores: { total: 8, layout: '1 + 5 + 2' }, modem: 'Snapdragon X75' },
+  SM8635: { vendorId: 'qualcomm', name: 'Snapdragon 8s Gen 3', process: 'TSMC N4P', cores: { total: 8, layout: '1 + 4 + 3' } },
+  SM8750: { vendorId: 'qualcomm', name: 'Snapdragon 8 Elite', process: 'TSMC N3E', cores: { total: 8, layout: '2 + 6' }, modem: 'Snapdragon X80' },
+  SM8850: { vendorId: 'qualcomm', name: 'Snapdragon 8 Elite Gen 5', process: 'TSMC N3P', cores: { total: 8, layout: '2 + 6' }, modem: 'Snapdragon X85' },
+  S5E9925: { vendorId: 'exynos', name: 'Exynos 2200', process: 'Samsung 4nm', cores: { total: 8, layout: '1 + 3 + 4' } },
+  S5E9945: { vendorId: 'exynos', name: 'Exynos 2400', process: 'Samsung 4nm', cores: { total: 10, layout: '1 + 2 + 3 + 4' } },
+  S5E9955: { vendorId: 'exynos', name: 'Exynos 2500', process: 'Samsung 3nm (SF3)', cores: { total: 10, layout: '1 + 2 + 5 + 2' } },
+  S5E9965: { vendorId: 'exynos', name: 'Exynos 2600', note: '출시 전 보도 기준 코드', process: 'Samsung 2nm (SF2)', cores: { total: 10, layout: '1 + 3 + 6' } },
+  S5E8835: { vendorId: 'exynos', name: 'Exynos 1380', process: 'Samsung 5nm', cores: { total: 8, layout: '4 + 4' } },
+  S5E8845: { vendorId: 'exynos', name: 'Exynos 1580', process: 'Samsung 4nm', cores: { total: 8, layout: '1 + 3 + 4' } },
+  MT6985: { vendorId: 'mediatek', name: 'Dimensity 9200', process: 'TSMC N4', cores: { total: 8, layout: '1 + 3 + 4' } },
+  MT6989: { vendorId: 'mediatek', name: 'Dimensity 9300', process: 'TSMC N4P', cores: { total: 8, layout: '4 + 4' } },
+  MT6991: { vendorId: 'mediatek', name: 'Dimensity 9400', process: 'TSMC N3E', cores: { total: 8, layout: '1 + 3 + 4' } },
 };
 
 /** Qualcomm 플랫폼 코드명 → 칩 코드 (ro.board.platform 만 있을 때 추정용) */

@@ -2,7 +2,10 @@
  * 민감 값(시리얼 등) 마스킹. 제조사 판별에 쓰는 앞 3자리와 뒤 2자리만 남긴다.
  * 근거 원문 줄에도 같은 규칙을 적용하며, hex 로 인코딩된 형태(<47394e…>)까지 가린다.
  * 목록에 없더라도 IMEI 처럼 보이는 15자리 숫자는 앞 3·뒤 2자리만 남기고 가린다 (bugreport 의 무선 로그 대비).
+ * MAC 주소 · BSSID 형태는 마스킹 토글과 상관없이 항상 OUI(앞 3바이트)만 남긴다 — 시리얼과 달리 부품 판별에 쓰지 않는 값이다.
  */
+import { scrubNetworkIds } from '../parsers/common/privacy';
+
 export const MASK_CHAR = '•';
 const MAX_MASK_RUN = 10;
 
@@ -57,10 +60,10 @@ export function createMasker(sensitiveValues: string[], enabled: boolean): Maske
       return sensitive.has(text) ? maskSerial(text) : this.text(text);
     },
     text(text: string) {
-      if (!enabled) return text;
+      if (!enabled) return scrubNetworkIds(text);
       let out = text;
       for (const [from, to] of pairs) if (out.includes(from)) out = out.split(from).join(to);
-      return out.replace(IMEI_LIKE, maskSerial);
+      return scrubNetworkIds(out.replace(IMEI_LIKE, maskSerial));
     },
   };
 }

@@ -8,6 +8,7 @@ export const SOURCE_KIND_LABEL: Record<SourceKind, string> = {
   batteryPlist: 'Battery plist',
   sysctl: 'sysctl',
   disks: 'disks',
+  panic: '패닉 로그 (panic-full)',
   bugreport: 'bugreport 본문',
   dumpstateBoard: 'dumpstate_board',
 };

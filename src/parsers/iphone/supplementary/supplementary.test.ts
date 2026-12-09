@@ -15,8 +15,11 @@ describe('sysctl', () => {
     const r = scanSysctlText('sysctl.txt', sysctlText);
     expect(r.values['hw.machine'].value).toBe('iPhone17,2');
     expect(r.values['hw.memsize'].value).toBe('8053063680');
-    expect(r.values['kern.osversion'].evidence.line).toBe(6);
+    expect(r.values['kern.osversion'].evidence.line).toBe(11);
     expect(r.values['hw.ncpu']).toBeDefined();
+    // v3: P/E 코어 수
+    expect(r.values['hw.perflevel0.physicalcpu'].value).toBe('2');
+    expect(r.values['hw.perflevel1.physicalcpu'].value).toBe('4');
   });
 });
 

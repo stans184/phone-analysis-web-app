@@ -26,6 +26,46 @@ export class LineSink implements EntrySink {
   }
 }
 
+/** 파일 앞부분만 상한까지 모으고 나머지는 버리는 싱크 (패닉 로그처럼 앞쪽에 필요한 내용이 있는 파일). */
+export class HeadSink implements EntrySink {
+  private parts: Uint8Array[] = [];
+  private size = 0;
+  private truncated = false;
+  private closed = false;
+  private readonly limit: number;
+  private readonly onDone: (data: Uint8Array, truncated: boolean) => void;
+
+  constructor(limit: number, onDone: (data: Uint8Array, truncated: boolean) => void) {
+    this.limit = limit;
+    this.onDone = onDone;
+  }
+
+  write(chunk: Uint8Array): void {
+    const room = this.limit - this.size;
+    if (room <= 0) {
+      this.truncated = true;
+      return;
+    }
+    const part = chunk.byteLength > room ? chunk.slice(0, room) : chunk.slice();
+    if (chunk.byteLength > room) this.truncated = true;
+    this.parts.push(part);
+    this.size += part.byteLength;
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    const out = new Uint8Array(this.size);
+    let offset = 0;
+    for (const p of this.parts) {
+      out.set(p, offset);
+      offset += p.byteLength;
+    }
+    this.parts = [];
+    this.onDone(out, this.truncated);
+  }
+}
+
 /** 작은 바이너리 파일(plist 등)을 상한 안에서 모으는 싱크. 상한을 넘으면 null 을 전달한다. */
 export class BufferSink implements EntrySink {
   private parts: Uint8Array[] = [];

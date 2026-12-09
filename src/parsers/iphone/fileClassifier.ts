@@ -19,6 +19,7 @@ export function classifyPath(path: string): IphoneSourceKind | null {
   if (/\.plist$/i.test(name) && /battery(ui|health)/i.test(name)) return 'batteryPlist';
   if (/^sysctl(-a)?\.txt$/i.test(name)) return 'sysctl';
   if (lower === 'disks.txt') return 'disks';
+  if (/^panic-full-.+\.ips$/i.test(name)) return 'panic';
   return null;
 }
 

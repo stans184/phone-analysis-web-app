@@ -1,12 +1,12 @@
 /**
- * 분석 결과 공통 스키마 (v2). iPhone·Galaxy 파서가 모두 이 형태로 결과를 만들고,
+ * 분석 결과 공통 스키마 (v3). iPhone·Galaxy 파서가 모두 이 형태로 결과를 만들고,
  * 화면(타일·상세)과 요약 복사는 플랫폼을 몰라도 같은 코드로 그린다.
  */
 import type { VendorId } from '../../data/vendors';
 
 export type Platform = 'iphone' | 'galaxy';
 
-export type IphoneSourceKind = 'ioDeviceTree' | 'ioService' | 'analytics' | 'batteryHealth' | 'batteryPlist' | 'sysctl' | 'disks';
+export type IphoneSourceKind = 'ioDeviceTree' | 'ioService' | 'analytics' | 'batteryHealth' | 'batteryPlist' | 'sysctl' | 'disks' | 'panic';
 /** bugreport: bugreport-*.txt / dumpstate-*.txt / dumpState_*.log 본문, dumpstateBoard: dumpstate_board.txt */
 export type GalaxySourceKind = 'bugreport' | 'dumpstateBoard';
 export type SourceKind = IphoneSourceKind | GalaxySourceKind;
@@ -112,7 +112,6 @@ export interface DeviceSection {
   securityPatch?: Field<string>;
   serial?: Field<string>;
   capacityBytes?: Field<number>;
-  soc?: Field<SocInfo>;
 }
 
 export type PartRole = 'single' | 'main' | 'cover' | 'secondary';
@@ -178,13 +177,88 @@ export interface BatteryUnit {
   usageRaw?: Field<number>;
   /** 기록된 최고 온도 (°C) */
   maxTemperature?: Field<number>;
+  /** 기록된 최저 온도 (°C) — iPhone LifetimeData */
+  minTemperature?: Field<number>;
+  /** 누적 가동 시간 (시간) — iPhone LifetimeData TotalOperatingTime */
+  operatingHours?: Field<number>;
+  /** 기록된 최대 충전 전류 (mA) */
+  maxChargeCurrent?: Field<number>;
+  /** 기록된 최대 팩 전압 (mV) */
+  maxPackVoltage?: Field<number>;
   /** YYYY-MM-DD */
   firstUseDate?: Field<string>;
   manufactureDate?: Field<string>;
 }
 
+/** 모뎀 · Wi-Fi/BT 같은 통신 칩 */
+export interface ChipInfo {
+  vendorId: VendorId | null;
+  /** 'Apple C1X', 'Qualcomm Snapdragon X71', 'Broadcom' */
+  name: string;
+  /** 판별에 쓴 원문 코드 (ioreg 클래스 이름, 드라이버 이름, 칩 코드 등) */
+  code: string | null;
+}
+
+export interface CpuCores {
+  total: number;
+  /** '2P + 4E', '1 + 3 + 6' 같은 구성 (모르면 null) */
+  layout: string | null;
+}
+
+/** 타일 5: AP · 통신 칩 */
+export interface SocSection {
+  ap?: Field<SocInfo>;
+  /** 'TSMC N3P' 같은 제조 공정 (사양표 기준) */
+  process?: Field<string>;
+  cores?: Field<CpuCores>;
+  modem?: Field<ChipInfo>;
+  /** 베이스밴드 펌웨어 버전 원문 (Galaxy gsm.version.baseband) */
+  baseband?: Field<string>;
+  wireless?: Field<ChipInfo>;
+}
+
+export type MiscKey = 'uwb' | 'nfc' | 'biometric' | 'haptics' | 'audio' | 'usb';
+
+/** 로그에 흔적이 있는 기타 하드웨어 — 없다고 해서 부품이 없다는 뜻은 아니다 */
+export interface MiscHardware {
+  key: MiscKey;
+  label: string;
+  /** 무엇으로 인식했는지 ('AppleStockholm 노드', 'dumpsys nfc · mState=on' 등) */
+  detail: Field<string>;
+  /** 칩 이름 등으로 제조사를 알 수 있을 때만 */
+  vendor?: Field<VendorMatch>;
+}
+
+export interface PanicSummary {
+  count: number;
+  /** 가장 최근 패닉 시각 (로그 원문 시각 문자열) */
+  latest: string | null;
+  /** 원인 한 줄 (길이 제한·주소 생략) */
+  reason: string | null;
+  files: string[];
+}
+
+/** 타일 6: 기기 진단 · 기타 하드웨어 */
+export interface SystemSection {
+  /** 패닉 기록. 기록을 확인할 수 없는 입력(개별 파일 등)이면 undefined */
+  panics?: Field<PanicSummary>;
+  /** Galaxy ro.boot.bootreason 등 */
+  bootReason?: Field<string>;
+  /** Galaxy Knox 보증 비트 ('0x0' · '0x1') */
+  warrantyBit?: Field<string>;
+  /** Galaxy ro.boot.verifiedbootstate (green · orange …) */
+  verifiedBoot?: Field<string>;
+  /** iPhone region-info (KH/A) · Galaxy CSC 판매 코드 (KOO) */
+  region?: Field<{ code: string; label: string | null }>;
+  /** iPhone target-type 보드 코드명 (D94) */
+  boardCode?: Field<string>;
+  /** Galaxy 하드웨어 리비전 (ro.revision) */
+  revision?: Field<string>;
+  misc: MiscHardware[];
+}
+
 export interface HardwareReport {
-  schemaVersion: 2;
+  schemaVersion: 3;
   platform: Platform;
   generatedAt: string;
   demo: boolean;
@@ -199,6 +273,8 @@ export interface HardwareReport {
   cameraSensors: CameraSensor[];
   /** Galaxy: 카메라 서비스가 보고한 카메라 장치 수 (논리 카메라 포함) */
   cameraCount?: Field<number>;
+  soc: SocSection;
+  system: SystemSection;
   /** 모델 표 기준으로 기대하는 부품 수 (듀얼 부품 기기 판별) */
   expected: { displays: number; batteries: number };
   sources: SourceFileInfo[];

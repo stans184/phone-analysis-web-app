@@ -1,5 +1,5 @@
 import { SOURCE_KIND_LABEL } from '../parsers/common/sources';
-import type { BatteryUnit, Field, HardwareReport, VendorMatch } from '../parsers/common/types';
+import type { BatteryUnit, ChipInfo, Field, HardwareReport, VendorMatch } from '../parsers/common/types';
 import { CONFIDENCE_LABEL, formatMah, formatMemory, formatNumber, formatPercent, formatStorage } from './format';
 import { createMasker, type Masker } from './mask';
 import { buildHeader } from './tiles';
@@ -34,9 +34,16 @@ function batteryLines(b: BatteryUnit, count: number, mask: Masker): string[] {
       health,
       b.maximumCapacityPercent ? `iOS 표시 최대 용량 ${formatPercent(b.maximumCapacityPercent.value)}` : null,
       cycles,
-      b.maxTemperature ? `최고 온도 ${b.maxTemperature.value}°C` : null,
+      b.maxTemperature ? `최고 온도 ${b.maxTemperature.value}°C${b.maxTemperature.confidence === 'estimated' ? '(추정)' : ''}` : null,
     ]) || '정보 없음'}`,
   );
+  const lifetime = join([
+    b.minTemperature ? `최저 온도 ${b.minTemperature.value}°C(추정)` : null,
+    b.operatingHours ? `총 가동 ${formatNumber(b.operatingHours.value)}시간(추정)` : null,
+    b.maxChargeCurrent ? `최대 충전 전류 ${formatNumber(b.maxChargeCurrent.value)}mA` : null,
+    b.maxPackVoltage ? `최대 팩 전압 ${formatNumber(b.maxPackVoltage.value)}mV` : null,
+  ]);
+  if (lifetime) lines.push(`  ${lifetime}`);
   const capacities = join([
     b.designCapacity ? `설계 ${formatMah(b.designCapacity.value)}` : null,
     b.nominalChargeCapacity ? `현재 최대 ${formatMah(b.nominalChargeCapacity.value)}` : null,
@@ -78,7 +85,6 @@ export function buildSummaryText(report: HardwareReport): string {
       formatStorage(device.capacityBytes?.value),
     ]) || '정보 없음'}`,
   );
-  if (device.soc) lines.push(`- AP: ${join([device.soc.value.name, device.soc.value.code])}`);
   if (device.serial) lines.push(`- 기기 시리얼: ${mask.value(device.serial.value)}`);
 
   lines.push('');
@@ -127,6 +133,38 @@ export function buildSummaryText(report: HardwareReport): string {
   }
   if (report.cameraSensors.length) {
     lines.push(`  이미지 센서: ${report.cameraSensors.map((s) => `${s.name.value}(${s.vendor.value.label})`).join(', ')} — 이름 규칙 기반 추정`);
+  }
+
+  // 칩 이름 (+ AP 는 칩 코드) + 추정 표시. 모뎀·무선의 code 는 드라이버·속성 원문이라 요약에 넣지 않는다.
+  const chip = (f: Field<ChipInfo> | undefined, withCode = false) =>
+    f
+      ? `${f.value.name}${withCode && f.value.code && !f.value.name.includes(f.value.code) ? ` (${f.value.code})` : ''}${f.confidence === 'estimated' ? '(추정)' : ''}`
+      : null;
+  const { soc, system } = report;
+  lines.push('');
+  lines.push(
+    `- AP: ${join([
+      chip(soc.ap, true),
+      soc.process ? `${soc.process.value}${soc.process.confidence === 'estimated' ? '(사양 기준)' : ''}` : null,
+      soc.cores ? (soc.cores.value.layout ? `${soc.cores.value.total}코어 ${soc.cores.value.layout}` : `${soc.cores.value.total}코어`) : null,
+    ]) || '정보 없음'}`,
+  );
+  lines.push(`- 통신: ${join([soc.modem ? `모뎀 ${chip(soc.modem)}` : null, soc.wireless ? `Wi-Fi·BT ${chip(soc.wireless)}` : null]) || '정보 없음'}`);
+  const panics = system.panics
+    ? system.panics.value.count === 0
+      ? '커널 패닉 0건'
+      : `커널 패닉 ${system.panics.value.count}건${system.panics.value.latest ? ` (최근 ${system.panics.value.latest})` : ''}`
+    : '패닉 기록 미확인';
+  lines.push(
+    `- 진단: ${join([
+      panics,
+      system.warrantyBit ? `Knox 보증 비트 ${system.warrantyBit.value}` : null,
+      system.region ? `판매 지역 ${system.region.value.label ?? system.region.value.code}` : null,
+    ])}`,
+  );
+  if (system.panics?.value.reason) lines.push(`  패닉 원인: ${system.panics.value.reason}`);
+  if (system.misc.length) {
+    lines.push(`- 기타 하드웨어: ${system.misc.map((m) => (m.vendor?.value.vendorId ? `${m.label}(${m.vendor.value.label}${m.vendor.confidence === 'estimated' ? ', 추정' : ''})` : m.label)).join(', ')}`);
   }
 
   const used = report.sources.filter((s) => s.status !== 'ignored');

@@ -2,21 +2,24 @@
  * iPhone 파일 경로 → 종류별 스캐너 연결 · 결과 수집.
  * DOM 에 의존하지 않아 Worker 와 Vitest(node) 양쪽에서 그대로 실행된다.
  */
-import { BufferSink, LineSink } from '../../archive/sinks';
+import { BufferSink, HeadSink, LineSink } from '../../archive/sinks';
 import type { EntrySink } from '../../archive/tarStream';
 import type { SourceFileInfo } from '../common/types';
 import { AnalyticsScanner, type AnalyticsResult } from './analytics';
 import type { IoregSource } from './extractors/common';
 import { classifyPath } from './fileClassifier';
-import { isInterestingIoregKey } from './ioreg/keys';
+import { isInterestingIoregKey, isInterestingIoregNode } from './ioreg/keys';
 import { IoregScanner } from './ioreg/scanner';
 import type { AnalysisInput } from './report';
 import { BatteryLogScanner, type BatteryLogResult } from './supplementary/batteryHealthLog';
 import { DisksScanner, type DisksResult } from './supplementary/disks';
+import { PANIC_HEAD_BYTES, parsePanicHead, type PanicRecord } from './supplementary/panic';
 import { extractPlistBattery, parsePlist, type PlistBatteryResult } from './supplementary/plist';
 import { SysctlScanner, type SysctlResult } from './supplementary/sysctl';
 
 const PLIST_LIMIT = 4 * 1024 * 1024;
+/** sysdiagnose 의 크래시 기록 폴더 — 이 폴더를 지나갔다면 패닉 0건을 '확인' 으로 말할 수 있다 */
+const CRASH_FOLDER = /(^|\/)crashes_and_spins\//i;
 const SINGLE_KINDS = new Set(['ioDeviceTree', 'ioService', 'sysctl', 'disks']);
 
 function errorMessage(e: unknown): string {
@@ -30,8 +33,10 @@ export class SourceCollector {
   private readonly analytics: AnalyticsResult[] = [];
   private readonly batteryLogs: BatteryLogResult[] = [];
   private readonly plists: PlistBatteryResult[] = [];
+  private readonly panics: PanicRecord[] = [];
   private sysctl: SysctlResult | null = null;
   private disks: DisksResult | null = null;
+  private sawCrashFolder = false;
   readonly warnings: string[] = [];
 
   get matched(): number {
@@ -39,6 +44,7 @@ export class SourceCollector {
   }
 
   route(path: string, size: number): EntrySink | null {
+    if (CRASH_FOLDER.test(path)) this.sawCrashFolder = true;
     const kind = classifyPath(path);
     if (!kind) return null;
     const info: SourceFileInfo = { path, kind, size, lines: 0, hits: 0, status: 'parsed' };
@@ -52,14 +58,14 @@ export class SourceCollector {
     switch (kind) {
       case 'ioDeviceTree':
       case 'ioService': {
-        const scanner = new IoregScanner(isInterestingIoregKey);
+        const scanner = new IoregScanner(isInterestingIoregKey, isInterestingIoregNode);
         return new LineSink(
           (line, n) => scanner.push(line, n),
           (lines) => {
             info.lines = lines;
-            info.hits = scanner.hits.length;
+            info.hits = scanner.hits.length + scanner.nodes.length;
             if (scanner.nodeCount === 0) info.message = 'ioreg 노드 구조를 찾지 못해 키 이름으로만 검색했습니다.';
-            this.ioreg.push({ file: path, kind, hits: scanner.hits });
+            this.ioreg.push({ file: path, kind, hits: scanner.hits, nodes: scanner.nodes });
           },
         );
       }
@@ -115,6 +121,13 @@ export class SourceCollector {
           },
         );
       }
+      case 'panic':
+        return new HeadSink(PANIC_HEAD_BYTES, (data, truncated) => {
+          const record = parsePanicHead(path, new TextDecoder('utf-8').decode(data));
+          info.hits = record.reason ? 1 : 0;
+          info.message = truncated ? `앞 ${PANIC_HEAD_BYTES / 1024}KB 만 읽었습니다.` : undefined;
+          this.panics.push(record);
+        });
       case 'disks': {
         const scanner = new DisksScanner(path);
         return new LineSink(
@@ -147,6 +160,8 @@ export class SourceCollector {
       plists: this.plists,
       sysctl: this.sysctl,
       disks: this.disks,
+      panics: this.panics,
+      crashFolderSeen: this.sawCrashFolder,
       warnings: this.warnings,
     };
   }

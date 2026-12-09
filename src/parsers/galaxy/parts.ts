@@ -99,9 +99,19 @@ function megapixels(w: number, h: number): number {
   return mp >= 10 ? Math.round(mp) : Math.round(mp * 10) / 10;
 }
 
-function cameraModule(file: string, draft: CameraDraft, index: number, total: number): CameraModule {
-  const back = draft.facing?.value !== 'front';
-  const size = draft.pixelArrayMax ?? draft.pixelArray!;
+type PixelSize = NonNullable<CameraDraft['pixelArray']>;
+
+/** 앞/뒤 방향과 화소 크기가 확인된 물리 카메라 */
+interface PhysicalCamera {
+  file: string;
+  draft: CameraDraft;
+  facing: 'back' | 'front';
+  size: PixelSize;
+}
+
+function cameraModule(cam: PhysicalCamera, index: number, total: number): CameraModule {
+  const { file, draft, size } = cam;
+  const back = cam.facing === 'back';
   const mp = megapixels(size.width, size.height);
   const tag = draft.pixelArrayMax ? 'pixelArraySizeMaximumResolution' : 'pixelArraySize';
   return {
@@ -118,43 +128,39 @@ function cameraModule(file: string, draft: CameraDraft, index: number, total: nu
 }
 
 export function extractGalaxyCameras(scans: GalaxyScan[]): { cameras: CameraModule[]; sensors: CameraSensor[]; count?: Field<number> } {
-  const modules: { file: string; draft: CameraDraft }[] = [];
+  const modules: PhysicalCamera[] = [];
   const seen = new Set<string>();
   for (const scan of scans) {
     for (const draft of scan.cameras) {
       const size = draft.pixelArrayMax ?? draft.pixelArray;
+      const facing = draft.facing?.value;
       // 여러 물리 카메라를 묶은 논리 카메라는 개수에서 뺀다.
-      if (draft.logical || !draft.facing || draft.facing.value === 'external' || !size) continue;
-      const key = `${draft.facing.value}:${size.width}x${size.height}:${(draft.focalLengths ?? []).join(',')}`;
+      if (draft.logical || !size || (facing !== 'back' && facing !== 'front')) continue;
+      const key = `${facing}:${size.width}x${size.height}:${(draft.focalLengths ?? []).join(',')}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      modules.push({ file: scan.file, draft });
+      modules.push({ file: scan.file, draft, facing, size });
     }
   }
-  const area = (d: CameraDraft) => {
-    const s = d.pixelArrayMax ?? d.pixelArray!;
-    return s.width * s.height;
-  };
-  const backs = modules.filter((m) => m.draft.facing!.value === 'back').sort((a, b) => area(b.draft) - area(a.draft));
-  const fronts = modules.filter((m) => m.draft.facing!.value === 'front').sort((a, b) => area(b.draft) - area(a.draft));
-  const cameras = [
-    ...backs.map((m, i) => cameraModule(m.file, m.draft, i, backs.length)),
-    ...fronts.map((m, i) => cameraModule(m.file, m.draft, i, fronts.length)),
-  ];
+  const byArea = (a: PhysicalCamera, b: PhysicalCamera) => b.size.width * b.size.height - a.size.width * a.size.height;
+  const backs = modules.filter((m) => m.facing === 'back').sort(byArea);
+  const fronts = modules.filter((m) => m.facing === 'front').sort(byArea);
+  const cameras = [...backs.map((m, i) => cameraModule(m, i, backs.length)), ...fronts.map((m, i) => cameraModule(m, i, fronts.length))];
 
   const sensors: CameraSensor[] = [];
   for (const f of allHits(scans, (s) => s.sensors)) {
     const name = fieldFrom(f, f.hit.groups[1]);
     const rule = matchPrefix(CAMERA_SENSOR_PREFIXES, name.value);
     const other = Object.keys(CAMERA_SENSOR_NAMES).find((p) => name.value.startsWith(p));
+    const otherLabel = other ? CAMERA_SENSOR_NAMES[other] : null;
     const vendor = makeField<VendorMatch>(
       rule
         ? { vendorId: rule.vendorId, label: rule.label, code: rule.prefix, basis: 'part', source: PREFIX_SOURCE_LABEL[rule.source] }
-        : { vendorId: null, label: other ? CAMERA_SENSOR_NAMES[other] : '미확인', code: other ?? null, basis: other ? 'part' : 'none' },
+        : { vendorId: null, label: otherLabel ?? '미확인', code: other ?? null, basis: other ? 'part' : 'none' },
       'estimated',
       name.evidence,
-      rule || other
-        ? `센서 이름 ${name.value} 의 앞부분 → ${rule ? rule.label : CAMERA_SENSOR_NAMES[other!]} (명명 규칙 기반 추정)`
+      rule || otherLabel
+        ? `센서 이름 ${name.value} 의 앞부분 → ${rule ? rule.label : otherLabel} (명명 규칙 기반 추정)`
         : `센서 이름 ${name.value} 의 제조사를 판별하지 못했습니다.`,
     );
     const position = /front|selfie/i.test(f.hit.text) ? 'front' : /rear|back|\bwide|tele|\buw\b/i.test(f.hit.text) ? 'back' : undefined;

@@ -1,11 +1,13 @@
 import { galaxyExpectedParts, galaxyModelFor } from '../../data/deviceModels';
 import { collectSensitive } from '../common/field';
+import { isolate } from '../common/isolate';
 import type { HardwareReport, SourceFileInfo } from '../common/types';
 import { extractGalaxyBattery } from './battery';
 import { extractGalaxyDevice } from './device';
 import { extractGalaxyDisplays } from './display';
 import { extractGalaxyCameras, extractGalaxyMemory, extractGalaxyStorage } from './parts';
 import type { GalaxyScan } from './scanner';
+import { extractGalaxySoc, extractGalaxySystem } from './system';
 
 export interface GalaxyInput {
   inputLabel: string;
@@ -21,14 +23,17 @@ export interface GalaxyInput {
 export function buildGalaxyReport(input: GalaxyInput): HardwareReport {
   const { scans } = input;
   const warnings = [...(input.warnings ?? [])];
-  const device = extractGalaxyDevice(scans);
+  // 추출기마다 예외를 격리한다: 하나가 실패해도 나머지 항목은 보여 준다.
+  const device = isolate(warnings, '기기 정보', () => extractGalaxyDevice(scans), {});
   const model = device.identifier ? galaxyModelFor(device.identifier.value) : null;
   const expected = galaxyExpectedParts(device.identifier?.value);
-  const displays = extractGalaxyDisplays(scans, model?.form ?? null);
-  const memory = extractGalaxyMemory(scans);
-  const storage = extractGalaxyStorage(scans);
-  const battery = extractGalaxyBattery(scans);
-  const { cameras, sensors, count } = extractGalaxyCameras(scans);
+  const displays = isolate(warnings, '디스플레이', () => extractGalaxyDisplays(scans, model?.form ?? null), []);
+  const memory = isolate(warnings, '메모리', () => extractGalaxyMemory(scans), {});
+  const storage = isolate(warnings, '스토리지', () => extractGalaxyStorage(scans), {});
+  const battery = isolate(warnings, '배터리', () => extractGalaxyBattery(scans), null);
+  const { cameras, sensors, count } = isolate(warnings, '카메라', () => extractGalaxyCameras(scans), { cameras: [], sensors: [], count: undefined });
+  const soc = isolate(warnings, 'AP · 통신 칩', () => extractGalaxySoc(scans), {});
+  const system = isolate(warnings, '기기 진단', () => extractGalaxySystem(scans), { misc: [] });
   device.capacityBytes = storage.capacityBytes;
 
   const seen = (section: Parameters<GalaxyScan['sections']['has']>[0]) => scans.some((s) => s.sections.has(section));
@@ -49,9 +54,15 @@ export function buildGalaxyReport(input: GalaxyInput): HardwareReport {
   if (device.identifier && !model) {
     warnings.push(`모델 코드 ${device.identifier.value} 는 모델명 표에 없어 원문 그대로 표시합니다.`);
   }
+  if (system.warrantyBit?.value === '0x1') {
+    warnings.push('Knox 보증 비트가 0x1 입니다. 비공식 펌웨어 설치·루팅 기록이 있는 기기입니다.');
+  }
+  if (system.panics && system.panics.value.count > 0) {
+    warnings.push(`커널 로그에서 패닉 흔적 ${system.panics.value.count}건을 찾았습니다. 기기 진단 상세를 확인해 주세요.`);
+  }
 
   const report: Omit<HardwareReport, 'sensitiveValues'> = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     platform: 'galaxy',
     generatedAt: (input.now ?? new Date()).toISOString(),
     demo: input.demo ?? false,
@@ -64,6 +75,8 @@ export function buildGalaxyReport(input: GalaxyInput): HardwareReport {
     cameras,
     cameraSensors: sensors,
     cameraCount: count,
+    soc,
+    system,
     expected,
     sources: input.sources,
     warnings,

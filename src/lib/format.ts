@@ -1,5 +1,5 @@
 import { formatCapacityGB, memoryTierGB, storageTierGB } from '../parsers/common/units';
-import type { Confidence, Field } from '../parsers/common/types';
+import type { Confidence } from '../parsers/common/types';
 
 export const CONFIDENCE_LABEL: Record<Confidence, string> = {
   confirmed: '확인됨',
@@ -31,10 +31,6 @@ export function formatMemory(bytes: number | undefined): string | null {
 
 export function formatPercent(n: number | undefined): string | null {
   return n === undefined ? null : `${n % 1 === 0 ? n : n.toFixed(1)}%`;
-}
-
-export function fieldValue<T>(f: Field<T> | undefined): T | undefined {
-  return f?.value;
 }
 
 export function formatBytes(bytes: number): string {

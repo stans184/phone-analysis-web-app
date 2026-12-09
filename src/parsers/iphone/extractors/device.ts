@@ -67,10 +67,8 @@ export function extractDevice({ ioreg, sysctl, analytics, archiveName }: DeviceI
     if (a.osVersion?.build) buildCandidates.push(makeField(a.osVersion.build, 'confirmed', [a.osVersion.evidence]));
   }
   const archiveBuild = archiveName ? /_iPhone-OS_[A-Za-z]+_([0-9]{2}[A-Z][0-9]{1,4}[a-z]?)/.exec(archiveName) : null;
-  if (archiveBuild) {
-    buildCandidates.push(
-      makeField(archiveBuild[1], 'derived', [{ file: archiveName!, line: null, text: archiveName!, context: '아카이브 파일명' }]),
-    );
+  if (archiveName && archiveBuild) {
+    buildCandidates.push(makeField(archiveBuild[1], 'derived', [{ file: archiveName, line: null, text: archiveName, context: '아카이브 파일명' }]));
   }
 
   // 기기 시리얼 (민감 정보)
